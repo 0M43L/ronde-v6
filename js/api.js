@@ -71,6 +71,15 @@ export async function login(email, password) {
   return data;
 }
 
+// Connexion sans mot de passe (lien secret) : pas de session existante à ce
+// stade, fetch() simple comme login() — voir api/login.js handleAutologin.
+export async function autologin(token) {
+  const res = await fetch(`/api/login?action=autologin&token=${encodeURIComponent(token)}`);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Lien invalide');
+  return data;
+}
+
 // ===== FACE ID / TOUCH ID (WebAuthn) =====
 // Les 5 opérations sont regroupées derrière /api/webauthn?action=... dans un
 // seul fichier côté serveur (voir api/webauthn.js) pour rester sous la
@@ -302,6 +311,30 @@ export async function setUserAllowedTabs(userId, allowedTabs) {
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Mise à jour impossible');
+  return data;
+}
+
+// Génère (ou régénère) le lien de connexion sans mot de passe d'un compte —
+// voir handleGenerateAutologin côté serveur.
+export async function generateAutologinLink(userId) {
+  const res = await authedFetch('/api/verify?action=generate-autologin', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Génération impossible');
+  return data.token;
+}
+
+export async function revokeAutologinLink(userId) {
+  const res = await authedFetch('/api/verify?action=revoke-autologin', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Suppression impossible');
   return data;
 }
 
