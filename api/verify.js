@@ -48,16 +48,26 @@ function isUniqueEmailError(error) {
   return /UNIQUE constraint failed.*users\.email/i.test(error?.message || '');
 }
 
-// Ajoute la colonne allowed_tabs à `users` si elle n'existe pas encore —
-// même mécanisme idempotent que addClosureColumns()/addMeterValueColumns()
-// (voir api/actions.js, api/rondes.js), déclenché automatiquement à la
-// connexion d'Axel (voir enterApp() côté client).
-async function addAllowedTabsColumn() {
+// Ajoute allowed_tabs et autologin_token à `users` si elles n'existent pas
+// encore — même mécanisme idempotent que addClosureColumns()/
+// addMeterValueColumns() (voir api/actions.js, api/rondes.js), déclenché
+// automatiquement à la connexion d'Axel (voir enterApp() côté client).
+// Fonction élargie au fil des besoins ; le nom de l'action HTTP
+// (add-permission-column) reste inchangé pour ne pas avoir à retoucher le
+// client déjà déployé.
+async function addAccountColumns() {
   const existing = await db.execute(`PRAGMA table_info(users)`);
   const existingNames = new Set(existing.rows.map((r) => String(r.name).toLowerCase()));
-  if (existingNames.has('allowed_tabs')) return 0;
-  await db.execute(`ALTER TABLE users ADD COLUMN allowed_tabs TEXT`);
-  return 1;
+  let added = 0;
+  if (!existingNames.has('allowed_tabs')) {
+    await db.execute(`ALTER TABLE users ADD COLUMN allowed_tabs TEXT`);
+    added++;
+  }
+  if (!existingNames.has('autologin_token')) {
+    await db.execute(`ALTER TABLE users ADD COLUMN autologin_token TEXT UNIQUE`);
+    added++;
+  }
+  return added;
 }
 
 async function handleAddPermissionColumn(req, res) {
@@ -66,10 +76,53 @@ async function handleAddPermissionColumn(req, res) {
   if (!user) return;
   if (!isAxelUser(user)) return res.status(403).json({ error: 'Réservé à Axel' });
   try {
-    const added = await addAllowedTabsColumn();
+    const added = await addAccountColumns();
     return res.json({ ok: true, added });
   } catch (error) {
-    console.error('Migration allowed_tabs error:', error);
+    console.error('Migration colonnes comptes error:', error);
+    return res.status(500).json({ error: 'Erreur serveur' });
+  }
+}
+
+// Génère (ou régénère) le lien de connexion sans mot de passe d'un compte —
+// demandé par Axel pour Mohamed Ali, prévenu que quiconque possède ce lien
+// entre directement sans aucune vérification. Volontairement limité à ce
+// jeton précis : la connexion normale (email + mot de passe) reste
+// entièrement inchangée pour tous les autres comptes, Axel y compris.
+async function handleGenerateAutologin(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  const user = await requireAuth(req, res);
+  if (!user) return;
+  if (!isAxelUser(user)) return res.status(403).json({ error: 'Réservé à Axel' });
+
+  try {
+    const { userId } = req.body || {};
+    if (!userId) return res.status(400).json({ error: 'userId requis' });
+
+    const token = randomBytes(24).toString('hex');
+    await db.execute({ sql: `UPDATE users SET autologin_token = ? WHERE id = ?`, args: [token, userId] });
+    return res.json({ ok: true, token });
+  } catch (error) {
+    console.error('Generate autologin error:', error);
+    return res.status(500).json({ error: 'Erreur serveur' });
+  }
+}
+
+// Retire le lien sans mot de passe d'un compte (le jeton existant devient
+// aussitôt invalide).
+async function handleRevokeAutologin(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  const user = await requireAuth(req, res);
+  if (!user) return;
+  if (!isAxelUser(user)) return res.status(403).json({ error: 'Réservé à Axel' });
+
+  try {
+    const { userId } = req.body || {};
+    if (!userId) return res.status(400).json({ error: 'userId requis' });
+    await db.execute({ sql: `UPDATE users SET autologin_token = NULL WHERE id = ?`, args: [userId] });
+    return res.json({ ok: true });
+  } catch (error) {
+    console.error('Revoke autologin error:', error);
     return res.status(500).json({ error: 'Erreur serveur' });
   }
 }
@@ -86,7 +139,7 @@ async function handleListUsers(req, res) {
     // page admin en attendant — même filet que partout ailleurs dans l'appli.
     let result;
     try {
-      result = await db.execute(`SELECT id, email, prenom, nom, allowed_tabs FROM users ORDER BY prenom, nom`);
+      result = await db.execute(`SELECT id, email, prenom, nom, allowed_tabs, autologin_token FROM users ORDER BY prenom, nom`);
     } catch (error) {
       if (!/no such column/i.test(error?.message || '')) throw error;
       result = await db.execute(`SELECT id, email, prenom, nom FROM users ORDER BY prenom, nom`);
@@ -102,7 +155,17 @@ async function handleListUsers(req, res) {
             allowedTabs = null;
           }
         }
-        return { id: r.id, email: isPlaceholderEmail(r.email) ? '' : r.email, prenom: r.prenom, nom: r.nom, allowedTabs };
+        return {
+          id: r.id,
+          email: isPlaceholderEmail(r.email) ? '' : r.email,
+          prenom: r.prenom,
+          nom: r.nom,
+          allowedTabs,
+          // Le jeton lui-même n'est jamais renvoyé dans cette liste (seule
+          // la génération le révèle, voir handleGenerateAutologin) — juste
+          // de quoi savoir si un lien sans mot de passe est déjà actif.
+          hasAutologin: !!r.autologin_token,
+        };
       }),
     });
   } catch (error) {
@@ -282,6 +345,10 @@ export default async function handler(req, res) {
       return handleUpdateUser(req, res);
     case 'set-allowed-tabs':
       return handleSetAllowedTabs(req, res);
+    case 'generate-autologin':
+      return handleGenerateAutologin(req, res);
+    case 'revoke-autologin':
+      return handleRevokeAutologin(req, res);
     case 'add-permission-column':
       return handleAddPermissionColumn(req, res);
     default:

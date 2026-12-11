@@ -491,6 +491,9 @@ details.card:not([open]) > summary.card-header { border-bottom: none; }
 .admin-tabs-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 10px; margin-top: 8px; }
 .admin-tabs-grid[hidden] { display: none; }
 .admin-tabs-grid label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.admin-autologin-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); flex-wrap: wrap; }
+.admin-autologin-link { margin-top: 8px; }
+.admin-autologin-link input { width: 100%; font-size: 12px; }
 
 /* ===== ICONS ===== */
 .icon { flex-shrink: 0; vertical-align: -3px; }

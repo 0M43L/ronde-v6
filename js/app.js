@@ -342,6 +342,41 @@ document.getElementById('adminUsersList').addEventListener('click', async (e) =>
     } catch (err) {
       ui.showToast(err.message || 'Mise à jour impossible');
     }
+    return;
+  }
+
+  const generateBtn = e.target.closest('[data-action="admin-generate-autologin"]');
+  if (generateBtn) {
+    const row = generateBtn.closest('.admin-user-row');
+    const userId = row.dataset.userId;
+    try {
+      const token = await api.generateAutologinLink(userId);
+      const url = `${location.origin}${location.pathname}?auto=${token}`;
+      // Pas de loadAdminUsers() ici : le jeton n'est renvoyé qu'à la
+      // génération (jamais par la liste, voir handleListUsers côté serveur)
+      // — un rechargement de la liste maintenant le ferait disparaître
+      // avant qu'Axel ait pu le copier.
+      const linkBox = row.querySelector('.admin-autologin-link');
+      linkBox.hidden = false;
+      linkBox.innerHTML = `<input type="text" readonly value="${ui.escapeHtml(url)}" onclick="this.select()">`;
+      ui.showToast('Lien généré — copie-le pour le donner à la personne concernée');
+    } catch (err) {
+      ui.showToast(err.message || 'Génération impossible');
+    }
+    return;
+  }
+
+  const revokeBtn = e.target.closest('[data-action="admin-revoke-autologin"]');
+  if (revokeBtn) {
+    const row = revokeBtn.closest('.admin-user-row');
+    const userId = row.dataset.userId;
+    try {
+      await api.revokeAutologinLink(userId);
+      ui.showToast('Lien désactivé');
+      await loadAdminUsers();
+    } catch (err) {
+      ui.showToast(err.message || 'Suppression impossible');
+    }
   }
 });
 
@@ -849,8 +884,32 @@ document.getElementById('ficheConflicts').addEventListener('click', async (e) =>
 });
 
 // ===== LOGIN =====
+// Connexion sans mot de passe via un lien secret (?auto=<jeton>) — demandé
+// par Axel pour le compte de Mohamed Ali, prévenu que quiconque possède ce
+// lien précis entre directement sans rien taper. Le jeton est retiré de
+// l'URL tout de suite après usage (history.replaceState) pour ne pas
+// traîner dans l'historique du navigateur plus longtemps que nécessaire.
+async function tryAutologin() {
+  const params = new URLSearchParams(location.search);
+  const token = params.get('auto');
+  if (!token) return false;
+  params.delete('auto');
+  const clean = location.pathname + (params.toString() ? `?${params}` : '') + location.hash;
+  history.replaceState(null, '', clean);
+  try {
+    const data = await api.autologin(token);
+    api.setSession(data.token, data.user);
+    state.user = data.user;
+    await enterApp();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 window.addEventListener('load', async () => {
   initTheme();
+  if (await tryAutologin()) return;
   const token = api.getToken();
   const cachedUser = api.getStoredUser();
   if (token && cachedUser) {

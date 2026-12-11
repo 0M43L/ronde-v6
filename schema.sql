@@ -16,7 +16,13 @@ CREATE TABLE IF NOT EXISTS users (
   -- Liste JSON des onglets accessibles (ex. '["ronde","actions"]'), ou NULL
   -- = accès complet (tout le monde avant cette colonne, et tout compte créé
   -- sans restriction explicite). Voir VALID_TABS dans api/verify.js.
-  allowed_tabs        TEXT
+  allowed_tabs        TEXT,
+  -- Jeton secret de connexion sans mot de passe (demandé par Axel pour
+  -- Mohamed Ali) : quiconque possède ce jeton dans l'URL entre directement,
+  -- sans email ni mot de passe. NULL = compte normal (comportement inchangé
+  -- pour tous les comptes existants). Voir handleAutologin dans api/login.js
+  -- et le bouton "Lien sans mot de passe" dans api/verify.js.
+  autologin_token     TEXT UNIQUE
 );
 
 CREATE TABLE IF NOT EXISTS user_sessions (

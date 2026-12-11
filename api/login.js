@@ -15,7 +15,80 @@ const LOCKOUT_MS = 15 * 60 * 1000;
 // des comptes valides avant même de tester un mot de passe.
 const DUMMY_SALT = 'dummy-salt-constant-time-decoy';
 
+// Crée une session (token 7 jours) et renvoie la réponse de connexion
+// standard — partagé entre la connexion par mot de passe et la connexion
+// sans mot de passe (voir handleAutologin), pour ne pas dupliquer la
+// création de session ni la lecture de allowed_tabs.
+async function issueSession(res, user) {
+  const token = randomBytes(32).toString('hex');
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+  await db.execute({
+    sql: `INSERT INTO user_sessions (id, user_id, token, expires_at)
+          VALUES (?, ?, ?, ?)`,
+    args: [randomUUID(), user.id, token, expiresAt.toISOString()],
+  });
+
+  await db.execute({
+    sql: `UPDATE users SET last_login = datetime('now') WHERE id = ?`,
+    args: [user.id],
+  });
+
+  // Voir api/_auth.js : même logique (null = accès complet, valeur
+  // corrompue retombe sur null plutôt que de bloquer la connexion).
+  let allowedTabs = null;
+  if (user.allowed_tabs) {
+    try {
+      allowedTabs = JSON.parse(user.allowed_tabs);
+    } catch {
+      allowedTabs = null;
+    }
+  }
+
+  return res.json({
+    ok: true,
+    token,
+    user: {
+      id: user.id,
+      email: user.email,
+      nom: user.nom,
+      prenom: user.prenom,
+      allowedTabs,
+    },
+  });
+}
+
+// Connexion sans mot de passe : demandée par Axel pour le compte de Mohamed
+// Ali ("je veux qu'il ait accès directement à l'appli sans authentification"
+// — prévenu que ça veut dire que quiconque possède ce lien entre directement,
+// confirmé vouloir ça quand même). Quiconque connaît ce jeton (généré
+// aléatoirement, voir api/verify.js "Lien sans mot de passe") entre
+// directement, sans email ni mot de passe. Portée volontairement limitée à
+// ce jeton précis : l'URL normale de connexion (email + mot de passe) reste
+// entièrement inchangée pour tous les autres comptes.
+async function handleAutologin(req, res) {
+  const { token } = req.query;
+  if (!token) return res.status(400).json({ error: 'Jeton requis' });
+
+  try {
+    const result = await db.execute({ sql: `SELECT * FROM users WHERE autologin_token = ?`, args: [token] });
+    const user = result.rows[0];
+    if (!user) return res.status(401).json({ error: 'Lien invalide' });
+    return issueSession(res, user);
+  } catch (error) {
+    if (/no such column/i.test(error?.message || '')) {
+      return res.status(401).json({ error: 'Lien invalide' });
+    }
+    console.error('Autologin error:', error);
+    return res.status(500).json({ error: 'Erreur serveur' });
+  }
+}
+
 export default async function handler(req, res) {
+  if (req.method === 'GET' && req.query.action === 'autologin') {
+    return handleAutologin(req, res);
+  }
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
@@ -79,42 +152,7 @@ export default async function handler(req, res) {
       }
     }
 
-    const token = randomBytes(32).toString('hex');
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-
-    await db.execute({
-      sql: `INSERT INTO user_sessions (id, user_id, token, expires_at)
-            VALUES (?, ?, ?, ?)`,
-      args: [randomUUID(), user.id, token, expiresAt.toISOString()],
-    });
-
-    await db.execute({
-      sql: `UPDATE users SET last_login = datetime('now') WHERE id = ?`,
-      args: [user.id],
-    });
-
-    // Voir api/_auth.js : même logique (null = accès complet, valeur
-    // corrompue retombe sur null plutôt que de bloquer la connexion).
-    let allowedTabs = null;
-    if (user.allowed_tabs) {
-      try {
-        allowedTabs = JSON.parse(user.allowed_tabs);
-      } catch {
-        allowedTabs = null;
-      }
-    }
-
-    return res.json({
-      ok: true,
-      token,
-      user: {
-        id: user.id,
-        email: user.email,
-        nom: user.nom,
-        prenom: user.prenom,
-        allowedTabs,
-      },
-    });
+    return issueSession(res, user);
   } catch (error) {
     console.error('Login error:', error);
     return res.status(500).json({ error: 'Erreur serveur' });
