@@ -258,7 +258,13 @@ export function renderAdminUsersList() {
               `<label><input type="checkbox" value="${t.id}" ${u.allowedTabs?.includes(t.id) ? 'checked' : ''}> ${escapeHtml(t.label)}</label>`
           ).join('')}
         </div>
-        <button class="btn-secondary" data-action="admin-save-access" style="margin-top:10px;">Enregistrer les accès</button>`
+        <button class="btn-secondary" data-action="admin-save-access" style="margin-top:10px;">Enregistrer les accès</button>
+        <div class="admin-autologin-row">
+          <span class="hint">Lien sans mot de passe : ${u.hasAutologin ? 'actif' : 'désactivé'}</span>
+          <button class="btn-ghost" data-action="admin-generate-autologin" type="button">${u.hasAutologin ? 'Régénérer' : 'Générer'}</button>
+          ${u.hasAutologin ? '<button class="btn-ghost" data-action="admin-revoke-autologin" type="button">Désactiver</button>' : ''}
+        </div>
+        <div class="admin-autologin-link" hidden></div>`
         }
       </div>`;
     })
