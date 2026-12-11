@@ -1020,6 +1020,19 @@ async function enterApp() {
       .then(() => localStorage.setItem('permission_column_migrated_v1', '1'))
       .catch(() => {});
   }
+  // requestAddPermissionColumn() a été élargie après coup pour ajouter aussi
+  // autologin_token (voir addAccountColumns() côté serveur) — mais le drapeau
+  // ci-dessus avait déjà tourné une fois sur l'appareil d'Axel avant cet
+  // ajout, donc il ne se redéclencherait jamais pour cette nouvelle colonne
+  // sans un drapeau à part ("Erreur serveur" au clic sur "Générer" tant que
+  // la colonne n'existe pas). Nouveau drapeau dédié, même fonction serveur
+  // (déjà idempotente, elle revérifie chaque colonne avant de l'ajouter).
+  if (ui.isAxel() && !localStorage.getItem('autologin_column_migrated_v1')) {
+    api
+      .requestAddPermissionColumn()
+      .then(() => localStorage.setItem('autologin_column_migrated_v1', '1'))
+      .catch(() => {});
+  }
   // Démarrée en parallèle de loadAppData(), jamais attendue : la carte
   // apparaîtra dès que Leaflet est prêt, sans retarder le reste de l'appli.
   ensureLeaflet()
