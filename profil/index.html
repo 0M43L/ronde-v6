@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Aucune ressource externe : cette politique bloque toute requête réseau (polices, images, scripts, envoi de données). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F3F5FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10142B" media="(prefers-color-scheme: dark)">
+<title>Facettes — test ludique de logique et de personnalité</title>
+<style>
+/* ===== Jetons (voir DESIGN.md) ===== */
+:root{
+  color-scheme:light;
+  --paper:#F3F5FA;--surface:#FFFFFF;--surface-2:#E7EBF4;
+  --ink:#141A3A;--ink-2:#4A5274;--line:#8A93B5;--hair:#D5DAE8;
+  --primary:#3442D9;--primary-hover:#2A36B8;--on-primary:#FFFFFF;--primary-tint:#E6E8FC;
+  --accent:#FFC83D;--series-1:#3442D9;--series-fill:rgb(52 66 217 / .18);
+  --ok:#1B6E45;--warn:#8A4B00;--err:#B3261E;
+  --font-display:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,-apple-system,sans-serif;
+  --font-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --fs-xs:14px;--fs-sm:16px;--fs-md:17px;--fs-lg:20px;--fs-xl:26px;--fs-2xl:36px;--fs-3xl:clamp(44px,9vw,72px);
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:64px;
+  --r-sm:8px;--r-md:14px;--r-pill:999px;
+  --shadow:0 1px 0 var(--hair),0 8px 24px -12px rgb(20 26 58 / .25);
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme:dark;
+    --paper:#10142B;--surface:#181D3A;--surface-2:#222849;
+    --ink:#EEF0FA;--ink-2:#AEB4D0;--line:#646C98;--hair:#2C3359;
+    --primary:#8F98FF;--primary-hover:#A7AEFF;--on-primary:#10142B;--primary-tint:#262D5E;
+    --accent:#FFD25C;--series-1:#7C87F5;--series-fill:rgb(124 135 245 / .22);
+    --ok:#6FD4A0;--warn:#FFB867;--err:#FF8A80;
+    --shadow:0 1px 0 var(--hair),0 10px 28px -14px rgb(0 0 0 / .6);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#10142B;--surface:#181D3A;--surface-2:#222849;
+  --ink:#EEF0FA;--ink-2:#AEB4D0;--line:#646C98;--hair:#2C3359;
+  --primary:#8F98FF;--primary-hover:#A7AEFF;--on-primary:#10142B;--primary-tint:#262D5E;
+  --accent:#FFD25C;--series-1:#7C87F5;--series-fill:rgb(124 135 245 / .22);
+  --ok:#6FD4A0;--warn:#FFB867;--err:#FF8A80;
+  --shadow:0 1px 0 var(--hair),0 10px 28px -14px rgb(0 0 0 / .6);
+}
+
+/* ===== Base ===== */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:var(--fs-md);line-height:1.55;min-height:100dvh;overflow-x:hidden}
+h1,h2,h3,h4{font-family:var(--font-display);font-weight:700;line-height:1.15;margin:0 0 var(--s3);letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:var(--fs-2xl)}h2{font-size:var(--fs-xl)}h3{font-size:var(--fs-lg)}
+p{margin:0 0 var(--s4);max-width:38rem}
+a{color:var(--primary)}
+button{font:inherit;color:inherit}
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 5px var(--ink);border-radius:6px}
+[tabindex="-1"]:focus{outline:none;box-shadow:none}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--ink-2)}
+.small{font-size:var(--fs-sm)}
+.xs{font-size:var(--fs-xs)}
+.mark{background:linear-gradient(transparent 55%,var(--accent) 55%,var(--accent) 92%,transparent 92%);color:inherit;padding:0 .1em}
+:root[data-theme="dark"] .mark{background:none;color:var(--accent)}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .mark{background:none;color:var(--accent)}}
+
+/* ===== Barre du haut ===== */
+.topbar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:saturate(1.2) blur(6px);-webkit-backdrop-filter:saturate(1.2) blur(6px);border-bottom:1px solid var(--hair);padding:var(--s2) max(var(--s4),env(safe-area-inset-right)) var(--s2) max(var(--s4),env(safe-area-inset-left))}
+.topbar-inner{max-width:920px;margin:0 auto;display:flex;align-items:center;gap:var(--s3)}
+.brand{display:flex;align-items:center;gap:var(--s2);font-family:var(--font-display);font-weight:700;font-size:var(--fs-sm);white-space:nowrap}
+.brand svg{width:26px;height:26px}
+@media(max-width:420px){.brand span{display:none}}
+.progress{flex:1;min-width:0}
+.progress[hidden]{display:block;visibility:hidden}
+.seg-row{display:flex;gap:4px}
+.seg{flex:1;height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden;position:relative}
+.seg>i{position:absolute;inset:0 auto 0 0;background:var(--primary);border-radius:999px;transition:width .3s ease}
+.seg[data-w="30"]{flex:30}.seg[data-w="100"]{flex:55}.seg[data-w="16"]{flex:18}
+.progress-label{display:flex;justify-content:space-between;gap:var(--s2);font-size:var(--fs-xs);color:var(--ink-2);margin-top:2px;white-space:nowrap;overflow:hidden}
+.progress-label span:first-child{overflow:hidden;text-overflow:ellipsis}
+.icon-btn{flex:none;width:44px;height:44px;border-radius:var(--r-pill);border:1.5px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer}
+.icon-btn svg{width:20px;height:20px}
+
+/* ===== Mise en page ===== */
+main{padding:var(--s5) max(var(--s4),env(safe-area-inset-right)) calc(var(--s8) + env(safe-area-inset-bottom)) max(var(--s4),env(safe-area-inset-left));outline:none}
+.wrap{max-width:640px;margin:0 auto}
+.wrap-wide{max-width:920px;margin:0 auto}
+.stack>*+*{margin-top:var(--s4)}
+
+/* ===== Boutons ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:48px;padding:0 var(--s5);border-radius:var(--r-pill);border:1.5px solid transparent;font-weight:600;font-size:var(--fs-md);cursor:pointer;text-decoration:none;transition:background .15s,border-color .15s,transform .1s}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--primary);color:var(--on-primary)}
+@media (hover:hover){.btn-primary:hover{background:var(--primary-hover)}.btn-secondary:hover{border-color:var(--ink)}}
+.btn-secondary{background:var(--surface);color:var(--ink);border-color:var(--line)}
+
+.btn-quiet{background:none;color:var(--primary);text-decoration:underline;text-underline-offset:3px;padding:0 var(--s2)}
+.btn-row .btn-quiet:first-child,.btn-row>.btn-quiet{margin-left:calc(-1 * var(--s2))}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn svg{width:20px;height:20px;flex:none}
+.btn-row{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center}
+.btn-block{width:100%}
+
+/* ===== Accueil ===== */
+.home{display:grid;gap:var(--s6);align-items:center;padding-top:var(--s4)}
+.home{gap:var(--s4)}
+@media(min-width:760px){.home{gap:var(--s6);grid-template-columns:1.2fr .8fr;max-width:920px;margin:0 auto;padding-top:var(--s7)}}
+.home h1{font-size:var(--fs-3xl);letter-spacing:-.03em;margin-bottom:var(--s4)}
+.home .lede{font-size:var(--fs-lg);line-height:1.45}
+.gem{width:min(280px,70vw);height:auto;display:block;margin:0 auto}
+.home-gem{order:-1}.home-gem .gem{width:96px;margin:0}
+@media(min-width:760px){.home-gem{order:2}.home-gem .gem{width:min(300px,100%);margin:0 auto}}
+.gem .f{transition:fill .6s ease}
+.parts{list-style:none;padding:0;margin:var(--s5) 0;display:grid;gap:var(--s2);counter-reset:p}
+.parts li{display:grid;grid-template-columns:32px 1fr auto;gap:var(--s3);align-items:baseline;padding:var(--s3) 0;border-top:1px solid var(--hair)}
+.parts li:last-child{border-bottom:1px solid var(--hair)}
+.parts li::before{counter-increment:p;content:counter(p);font-family:var(--font-display);font-weight:700;color:var(--primary)}
+.parts b{font-weight:600}
+.notice{border-left:4px solid var(--accent);padding:var(--s2) var(--s4);background:var(--surface);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:var(--fs-sm)}
+
+/* ===== Question ===== */
+.qcard{background:var(--surface);border-radius:var(--r-md);box-shadow:var(--shadow);padding:var(--s5);margin-top:var(--s3)}
+@media(min-width:600px){.qcard{padding:var(--s6)}}
+.qmeta{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);font-size:var(--fs-sm);color:var(--ink-2);margin-bottom:var(--s3)}
+.qtext{font-size:var(--fs-lg);font-weight:600;line-height:1.4;margin-bottom:var(--s5)}
+.seq{font-family:var(--font-display);font-size:clamp(24px,6vw,34px);font-weight:700;letter-spacing:.02em;text-align:center;padding:var(--s4) var(--s2);margin-bottom:var(--s5);border-radius:var(--r-sm);background:var(--surface-2);word-break:break-word}
+.options{display:grid;gap:var(--s3)}
+.options.two{grid-template-columns:1fr 1fr}
+.options.three{grid-template-columns:repeat(3,1fr)}
+.opt{position:relative;display:flex;align-items:center;gap:var(--s3);min-height:56px;padding:var(--s3) var(--s4);border-radius:var(--r-sm);border:1.5px solid var(--line);background:var(--surface);text-align:left;cursor:pointer;font-size:var(--fs-md);line-height:1.35;width:100%}
+@media (hover:hover){.opt:hover{border-color:var(--ink);background:var(--surface-2)}}
+.opt[aria-pressed="true"],.opt[aria-checked="true"]{border:2px solid var(--primary);background:var(--primary-tint);padding:calc(var(--s3) - .5px) calc(var(--s4) - .5px)}
+.opt .key{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:var(--fs-xs);font-weight:700;border:1.5px solid var(--line);color:var(--ink-2)}
+.opt[aria-pressed="true"] .key,.opt[aria-checked="true"] .key{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.opt.fig{justify-content:center;flex-direction:column;padding:var(--s2);min-height:88px}
+.opt.fig .key{position:absolute;top:6px;left:6px;width:22px;height:22px}
+.opt.fig svg{width:64px;height:64px}
+@media(max-width:599px){.opt.fig{min-height:72px}.opt.fig svg{width:50px;height:50px}.qcard{padding:var(--s4)}.qtext{margin-bottom:var(--s4)}.seq{margin-bottom:var(--s4)}.matrix{margin-bottom:var(--s4)}}
+.sticky-valid{position:sticky;bottom:0;background:var(--surface);padding:var(--s3) 0 calc(var(--s2) + env(safe-area-inset-bottom));margin-bottom:calc(-1 * var(--s2))}
+.matrix{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:min(330px,60vw);margin:0 auto var(--s5);padding:6px;background:var(--hair);border-radius:var(--r-sm)}
+.matrix .cell{aspect-ratio:1;background:var(--surface);border-radius:4px;display:grid;place-items:center}
+.matrix .cell svg{width:82%;height:82%}
+.matrix .cell.q{background:var(--surface-2);font-family:var(--font-display);font-size:34px;font-weight:700;color:var(--ink-2)}
+.shape{stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.shape.solid{fill:var(--ink)}.shape.empty{fill:none}
+.timer{margin:0 0 var(--s4)}
+.timer-track{height:6px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.timer-track i{display:block;height:100%;background:var(--ink-2);border-radius:999px;transform-origin:left;transition:transform 1s linear}
+.timer.warn .timer-track i{background:var(--warn)}
+.timer-text{display:flex;justify-content:space-between;font-size:var(--fs-sm);color:var(--ink-2);margin-top:var(--s1)}
+.timer.warn .timer-text b{color:var(--warn)}
+.timeout{color:var(--err);font-weight:600;display:flex;gap:var(--s2);align-items:center}
+.nav-row{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);margin-top:var(--s5)}
+
+/* Likert */
+.likert{display:grid;gap:var(--s2)}
+@media(min-width:600px){.likert{grid-template-columns:repeat(5,1fr)}.likert .opt{flex-direction:column;text-align:center;justify-content:flex-start;min-height:104px;font-size:var(--fs-sm)}}
+.likert .opt{min-height:52px}
+
+/* ===== Pause ===== */
+.pause{text-align:left}
+.pause .big{font-family:var(--font-display);font-size:var(--fs-2xl);font-weight:700;line-height:1.1;margin-bottom:var(--s4)}
+.fact{background:var(--surface);border-radius:var(--r-md);padding:var(--s5);margin:var(--s5) 0;box-shadow:var(--shadow)}
+.fact h2{font-size:var(--fs-sm);font-family:var(--font-body);font-weight:600;color:var(--ink-2);margin-bottom:var(--s2)}
+.fact p{font-size:var(--fs-lg);line-height:1.45;margin:0}
+.breath{width:72px;height:72px;margin:var(--s2) 0 var(--s5)}
+@media (prefers-reduced-motion:no-preference){.breath .f{animation:breathe 6s ease-in-out infinite;transform-origin:50% 50%;transform-box:fill-box}}
+@keyframes breathe{0%,100%{opacity:.35}50%{opacity:1}}
+
+/* ===== Calcul ===== */
+.computing{display:grid;place-items:center;text-align:center;min-height:50vh;gap:var(--s4)}
+@media (prefers-reduced-motion:no-preference){.computing .gem .f{animation:breathe 1.6s ease-in-out infinite}.computing .gem .f:nth-child(2){animation-delay:.2s}.computing .gem .f:nth-child(3){animation-delay:.4s}.computing .gem .f:nth-child(4){animation-delay:.6s}.computing .gem .f:nth-child(5){animation-delay:.8s}}
+
+/* ===== Rapport ===== */
+.report h1{font-size:var(--fs-3xl);letter-spacing:-.03em}
+.r-section{scroll-margin-top:72px;padding:var(--s6) 0;border-top:1px solid var(--hair)}
+.r-section:first-of-type{border-top:0}
+.grid2{display:grid;gap:var(--s5)}
+@media(min-width:820px){.grid2{grid-template-columns:1fr 1fr;align-items:start}}
+.panel{background:var(--surface);border-radius:var(--r-md);padding:var(--s5);border:1px solid var(--hair)}
+.iq-big{font-family:var(--font-display);font-size:var(--fs-3xl);font-weight:700;line-height:1;letter-spacing:-.03em}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:var(--s1) var(--s4);margin:var(--s4) 0;font-size:var(--fs-sm)}
+.kv dt{color:var(--ink-2)}.kv dd{margin:0;font-weight:600}
+.bell{width:100%;height:auto;display:block;margin-top:var(--s3)}
+.radar-wrap{position:relative;max-width:440px;margin:0 auto}
+.radar{width:100%;height:auto;display:block;overflow:visible}
+.radar .grid{fill:none;stroke:var(--hair);stroke-width:1}
+.radar .axis{stroke:var(--hair);stroke-width:1}
+.radar .mid{fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}
+.radar .area{fill:var(--series-fill);stroke:var(--series-1);stroke-width:2;stroke-linejoin:round}
+.radar .pt{fill:var(--series-1);stroke:var(--surface);stroke-width:2}
+.radar .hit{fill:transparent;cursor:pointer}
+.radar .hit:focus-visible{outline:none}
+.radar .hit:focus-visible+.pt,.radar .hit:hover+.pt{r:7}
+.radar text{fill:var(--ink);font-size:18px;font-family:var(--font-body)}
+.radar .lbl{font-weight:600}.radar .val{fill:var(--ink-2);font-variant-numeric:tabular-nums}
+.radar .tick{fill:var(--ink-2);font-size:14px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--paper);font-size:var(--fs-xs);padding:6px 10px;border-radius:6px;white-space:nowrap;transform:translate(-50%,calc(-100% - 10px));opacity:0;transition:opacity .12s}
+.tip.on{opacity:1}
+details.table{margin-top:var(--s4);font-size:var(--fs-sm)}
+details.table summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--primary);font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:var(--fs-sm)}
+th,td{text-align:left;padding:var(--s2) var(--s2);border-bottom:1px solid var(--hair)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.trait{padding:var(--s5) 0;border-top:1px solid var(--hair)}
+.trait-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3);flex-wrap:wrap}
+.trait-head h3{margin:0}
+.score-chip{font-family:var(--font-display);font-weight:700;font-size:var(--fs-lg)}
+.level{font-size:var(--fs-sm);color:var(--ink-2)}
+.bar{height:8px;background:var(--surface-2);border-radius:999px;overflow:hidden;margin:var(--s2) 0 var(--s4)}
+.bar i{display:block;height:100%;background:var(--series-1);border-radius:0 4px 4px 0}
+.facets{display:grid;gap:var(--s4);margin-top:var(--s4)}
+@media(min-width:820px){.facets{grid-template-columns:1fr 1fr;column-gap:var(--s6)}}
+.facet h4{font-family:var(--font-body);font-size:var(--fs-sm);font-weight:600;display:flex;justify-content:space-between;margin:0}
+.facet .bar{height:6px;margin:6px 0 var(--s2)}
+.facet p{font-size:var(--fs-sm);color:var(--ink-2);margin:0}
+.type-letters{font-family:var(--font-display);font-size:clamp(56px,14vw,96px);font-weight:700;letter-spacing:.04em;line-height:1}
+.axes{display:grid;gap:var(--s2);margin:var(--s4) 0;font-size:var(--fs-sm)}
+.axes div{display:flex;gap:var(--s3);align-items:baseline}
+.axes b{font-family:var(--font-display);font-size:var(--fs-lg);min-width:1.2em;color:var(--primary)}
+.compare{list-style:none;padding:0;margin:0;display:grid;gap:var(--s4)}
+@media(min-width:820px){.compare{grid-template-columns:repeat(3,1fr)}}
+.compare li{background:var(--surface);border:1px solid var(--hair);border-radius:var(--r-md);padding:var(--s5)}
+.compare .big{font-family:var(--font-display);font-weight:700;font-size:var(--fs-2xl);line-height:1;display:block;margin-bottom:var(--s2)}
+.compare p{font-size:var(--fs-sm);margin:0}
+.share-card{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);padding:var(--s5);display:grid;gap:var(--s3);max-width:420px;border:1px solid var(--hair)}
+.share-card .top{display:flex;justify-content:space-between;align-items:center}
+.share-card .type{font-family:var(--font-display);font-weight:700;font-size:44px;line-height:1}
+.share-card .nick{font-weight:600}
+.share-card .mini{width:100%;max-width:260px;margin:0 auto}
+.share-card ul{list-style:none;margin:0;padding:0;display:grid;gap:2px;font-size:var(--fs-sm)}
+.share-card li{display:flex;justify-content:space-between;border-bottom:1px solid var(--hair);padding:3px 0}
+.disclaimer{background:var(--surface);border-left:4px solid var(--accent);border-radius:0 var(--r-sm) var(--r-sm) 0;padding:var(--s4) var(--s5);font-size:var(--fs-sm)}
+.toast{position:fixed;left:50%;bottom:calc(var(--s5) + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:var(--s3) var(--s5);border-radius:var(--r-pill);font-size:var(--fs-sm);z-index:20;max-width:90vw}
+.ok{color:var(--ok)}
+
+@media (hover:none){.hide-touch{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{
+  .topbar,.no-print{display:none!important}
+  body{background:#fff;color:#000}
+  .r-section{break-inside:avoid-page}
+  .panel,.compare li,.share-card{box-shadow:none;border:1px solid #bbb}
+}
+</style>
+</head>
+<body>
+<a class="visually-hidden" href="#app">Aller au contenu</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand" aria-hidden="true">
+      <svg viewBox="0 0 40 40"><polygon points="20,3 37,15.5 30.5,35.5 9.5,35.5 3,15.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 3 20 20M37 15.5 20 20M30.5 35.5 20 20M9.5 35.5 20 20M3 15.5 20 20" stroke="currentColor" stroke-width="1.6"/></svg>
+      <span id="brandName"></span>
+    </div>
+    <div class="progress" id="progress" hidden>
+      <div class="seg-row" aria-hidden="true">
+        <div class="seg" data-w="30"><i id="seg0" style="width:0"></i></div>
+        <div class="seg" data-w="100"><i id="seg1" style="width:0"></i></div>
+        <div class="seg" data-w="16"><i id="seg2" style="width:0"></i></div>
+      </div>
+      <div class="progress-label"><span id="progText"></span><span id="progPct" class="num"></span></div>
+    </div>
+    <button class="icon-btn" id="themeBtn" type="button"></button>
+  </div>
+</header>
+<main id="app" tabindex="-1"></main>
+<div id="live" class="visually-hidden" aria-live="polite"></div>
+<script>
+"use strict";
+/* =====================================================================
+   TEXTES — tout le contenu visible est rangé par langue.
+   Pour ajouter une langue : copier I18N.fr et CONTENT.fr sous une autre
+   clé (ex. "en"), traduire, puis changer LANG. Le code ne contient aucun
+   texte en dur hors de ces deux objets.
+   ===================================================================== */
+const LANG = "fr";
+
+const I18N = {
+  fr: {
+    brand: "Facettes",
+    themeToDark: "Passer en thème sombre",
+    themeToLight: "Passer en thème clair",
+    sections: ["Logique", "Personnalité", "Profil"],
+    progress: (s, i, n) => `${s} · ${i}/${n}`,
+    homeTitle: "Facettes",
+    homeLede: "Trois épreuves pour regarder votre façon de penser sous plusieurs angles : des énigmes de logique, un portrait de personnalité et un type à 4 lettres.",
+    homeParts: [
+      ["Logique", "30 énigmes, 45 s chacune", "≈ 15 min"],
+      ["Personnalité", "100 affirmations, sans chrono", "≈ 15 min"],
+      ["Profil", "16 choix rapides", "≈ 3 min"]
+    ],
+    homeDuration: "Comptez 35 à 40 minutes, pauses comprises. Choisissez un moment calme : vous ne pourrez pas reprendre plus tard.",
+    homeNotice: "Outil ludique et indicatif, pas un diagnostic. Il ne remplace pas un bilan réalisé par un ou une psychologue.",
+    homePrivacy: "Vos réponses restent dans cette page : rien n'est envoyé ni enregistré. Fermer l'onglet efface tout.",
+    start: "Commencer le test",
+    next: "Suivant",
+    prev: "Précédent",
+    skip: "Passer",
+    cont: "Continuer",
+    timeLeft: s => `${s} s`,
+    timeLeftWarn: s => `Plus que ${s} s`,
+    timeSpent: s => `Temps passé : ${s} s`,
+    timeLimit: "Temps limite : 45 s",
+    timeout: "Temps écoulé : question suivante.",
+    validate: "Valider",
+    chooseAnswer: "Choisissez une réponse",
+    keyHint: "Astuce clavier : touches 1 à 5",
+    likert: ["Pas du tout d'accord", "Plutôt pas d'accord", "Ni l'un ni l'autre", "Plutôt d'accord", "Tout à fait d'accord"],
+    big5Intro: "Dites à quel point chaque phrase vous ressemble. Il n'y a ni bonne ni mauvaise réponse, et pas de chrono : la première impression est souvent la bonne.",
+    typeIntro: "Pour chaque situation, choisissez ce qui vous ressemble le plus, même si aucune option n'est parfaite.",
+    matrixPrompt: "Quelle figure complète la grille ?",
+    seqPrompt: "Quel élément vient ensuite ?",
+    pauseTitle: "Petite pause",
+    pauseMid: "Mi-parcours des énigmes. Le chrono est arrêté.",
+    pauseAfterLogic: "Les énigmes sont terminées. Bravo d'être allé·e au bout !",
+    pauseBig5: (d, n) => `${d} affirmations sur ${n}. Le rythme est bon.`,
+    pauseBeforeType: "Dernière ligne droite : 16 choix rapides.",
+    didYouKnow: "Le saviez-vous ?",
+    computing: "Calcul de votre portrait…",
+    leaveWarning: "Vos réponses seront perdues si vous quittez la page.",
+    // Rapport
+    reportTitle: "Votre portrait",
+    reportDate: d => `Établi le ${d}`,
+    navShare: "Carte à partager",
+    download: "Télécharger mon rapport",
+    downloadCard: "Télécharger la carte",
+    print: "Imprimer ou enregistrer en PDF",
+    downloadDone: "Image enregistrée dans vos téléchargements.",
+    downloadFail: "Le téléchargement n'a pas abouti. Essayez « Imprimer ou enregistrer en PDF ».",
+    restart: "Refaire le test",
+    restartConfirm: "Recommencer effacera ce rapport. Continuer ?",
+    secLogic: "Logique",
+    iqLabel: "Score de logique (échelle QI, indicatif)",
+    iqPercentile: p => `Percentile théorique : ${p}`,
+    iqPercentileExplain: p => `D'après la loi normale (moyenne 100, écart-type 15), environ ${p} % de la population théorique obtiendrait un score inférieur.`,
+    iqRaw: "Bonnes réponses",
+    iqTime: "Temps moyen par énigme",
+    iqTimeouts: "Énigmes sans réponse",
+    iqByType: "Par type d'énigme",
+    iqTimeNote: "Le temps est donné à titre d'information : il n'entre pas dans le score et n'est comparé à personne.",
+    iqCalibNote: "Ce test n'a pas été étalonné sur un échantillon réel : la conversion en points de QI repose sur une hypothèse de travail. Prenez le chiffre comme un ordre de grandeur, à plus ou moins 15 points.",
+    bellAlt: (iq, p) => `Courbe en cloche théorique, votre score ${iq} est placé au percentile ${p}.`,
+    secBig5: "Personnalité (Big Five)",
+    big5Scale: "Les scores vont de 0 (« pas du tout moi ») à 100 (« tout à fait moi ») sur l'échelle de ce test. Ils ne sont pas comparés à une population : les normes publiées n'ont pas pu être vérifiées pour cette version.",
+    radarMid: "Pointillés : milieu de l'échelle (50), pas une moyenne de population.",
+    radarTitle: "Vos cinq traits",
+    tableShow: "Voir les scores sous forme de tableau",
+    tableTrait: "Trait",
+    tableScore: "Score /100",
+    tableLevel: "Niveau",
+    levels: ["plutôt bas", "intermédiaire", "plutôt élevé"],
+    facetsTitle: "Facettes",
+    secType: "Type à 4 lettres",
+    typeNote: "Ce type est un résumé ludique de vos préférences. Il ne dit pas qui vous êtes, ni combien de personnes vous ressemblent.",
+    strengths: "Atouts",
+    watch: "Point de vigilance",
+    appLabel: "Son appli de cœur",
+    secCompare: "Trois façons de voir votre score de logique",
+    compareNote: "Ces images reposent sur le percentile théorique de la loi normale, pas sur des participants réels.",
+    secShare: "Votre carte",
+    shareNote: "La carte se télécharge en image (format 4:5), prête à poster. Elle ne contient que ce que vous voyez.",
+    disclaimer: "Facettes est un outil ludique et indicatif, pas un diagnostic. Ses énigmes et ses affirmations sont originales et n'ont pas été validées scientifiquement. Pour une évaluation sérieuse, adressez-vous à un ou une psychologue.",
+    cardTagline: "Mon portrait Facettes",
+    cardIq: "Logique (indicatif)",
+    cardFooter: "Outil ludique, pas un diagnostic",
+    fileReport: "facettes-rapport.png",
+    fileCard: "facettes-carte.png",
+    catNames: { matrix: "Matrices", sequence: "Suites", analogy: "Analogies", verbal: "Raisonnement verbal" },
+    seconds: s => `${s} s`
+  }
+};
+
+/* =====================================================================
+   CONTENU DU TEST — items originaux, écrits pour cette application.
+   ===================================================================== */
+const CONTENT = {
+  fr: {
+    /* ---------- 30 énigmes de logique ----------
+       matrix : chaque figure = {s: forme, n: nombre, f: remplissage, r: rotation}
+       formes : circle, square, triangle, diamond, arrow ; f : solid | empty | half
+       answer = index de la bonne option (avant mélange). */
+    logic: [
+      { type: "sequence", seq: "3 · 7 · 11 · 15 · ?", options: ["19", "18", "21", "17"], answer: 0 },
+      { type: "matrix", cells: [
+          {s:"circle",n:1,f:"solid"},{s:"circle",n:2,f:"solid"},{s:"circle",n:3,f:"solid"},
+          {s:"square",n:1,f:"solid"},{s:"square",n:2,f:"solid"},{s:"square",n:3,f:"solid"},
+          {s:"triangle",n:1,f:"solid"},{s:"triangle",n:2,f:"solid"}],
+        options: [{s:"triangle",n:3,f:"solid"},{s:"triangle",n:2,f:"solid"},{s:"square",n:3,f:"solid"},{s:"triangle",n:3,f:"empty"},{s:"circle",n:3,f:"solid"},{s:"triangle",n:1,f:"solid"}], answer: 0 },
+      { type: "analogy", q: "L'écaille est au poisson ce que la plume est à…", options: ["l'oiseau", "l'oreiller", "l'aile", "l'encrier"], answer: 0 },
+      { type: "verbal", q: "Léa est plus grande que Malik. Malik est plus grand que Sacha. Sacha est plus grand que Nour. Qui est le deuxième plus petit ?", options: ["Sacha", "Malik", "Nour", "Léa"], answer: 0 },
+      { type: "sequence", seq: "81 · 27 · 9 · 3 · ?", options: ["1", "0", "2", "1,5"], answer: 0 },
+      { type: "matrix", cells: [
+          {s:"circle",n:1,f:"empty"},{s:"square",n:1,f:"empty"},{s:"diamond",n:1,f:"empty"},
+          {s:"circle",n:1,f:"half"},{s:"square",n:1,f:"half"},{s:"diamond",n:1,f:"half"},
+          {s:"circle",n:1,f:"solid"},{s:"square",n:1,f:"solid"}],
+        options: [{s:"diamond",n:1,f:"solid"},{s:"diamond",n:1,f:"half"},{s:"square",n:1,f:"solid"},{s:"diamond",n:1,f:"empty"},{s:"circle",n:1,f:"solid"},{s:"diamond",n:2,f:"solid"}], answer: 0 },
+      { type: "analogy", q: "Le chapitre est au livre ce que l'épisode est à…", options: ["la série", "l'acteur", "l'écran", "le générique"], answer: 0 },
+      { type: "sequence", seq: "B · E · H · K · ?", options: ["N", "M", "O", "L"], answer: 0 },
+      { type: "verbal", q: "S'il pleut, le marché est annulé. Ce matin, le marché n'est pas annulé. Que peut-on en conclure ?", options: ["Il ne pleut pas", "Il pleut", "On ne peut rien conclure", "Le marché est couvert"], answer: 0 },
+      { type: "sequence", seq: "2 · 6 · 12 · 20 · 30 · ?", options: ["42", "40", "36", "44"], answer: 0 },
+      { type: "matrix", cells: [
+          {s:"arrow",n:1,f:"solid",r:0},{s:"arrow",n:1,f:"solid",r:45},{s:"arrow",n:1,f:"solid",r:90},
+          {s:"arrow",n:1,f:"solid",r:90},{s:"arrow",n:1,f:"solid",r:135},{s:"arrow",n:1,f:"solid",r:180},
+          {s:"arrow",n:1,f:"solid",r:180},{s:"arrow",n:1,f:"solid",r:225}],
+        options: [{s:"arrow",n:1,f:"solid",r:270},{s:"arrow",n:1,f:"solid",r:225},{s:"arrow",n:1,f:"solid",r:315},{s:"arrow",n:1,f:"solid",r:90},{s:"arrow",n:1,f:"solid",r:180},{s:"arrow",n:1,f:"solid",r:0}], answer: 0 },
+      { type: "analogy", q: "3 est à 9 ce que 5 est à…", options: ["25", "15", "10", "125"], answer: 0 },
+      { type: "verbal", q: "Quel mot ne va pas avec les autres ?", options: ["Trompette", "Violon", "Harpe", "Contrebasse"], answer: 0 },
+      { type: "sequence", seq: "4 · 5 · 9 · 14 · 23 · ?", options: ["37", "32", "35", "41"], answer: 0 },
+      { type: "matrix", cells: [
+          {s:"triangle",n:1,f:"empty",r:0},{s:"triangle",n:1,f:"empty",r:90},{s:"triangle",n:1,f:"empty",r:180},
+          {s:"triangle",n:1,f:"half",r:0},{s:"triangle",n:1,f:"half",r:90},{s:"triangle",n:1,f:"half",r:180},
+          {s:"triangle",n:1,f:"solid",r:0},{s:"triangle",n:1,f:"solid",r:90}],
+        options: [{s:"triangle",n:1,f:"solid",r:180},{s:"triangle",n:1,f:"half",r:180},{s:"triangle",n:1,f:"solid",r:90},{s:"triangle",n:1,f:"solid",r:0},{s:"triangle",n:1,f:"empty",r:180},{s:"triangle",n:1,f:"solid",r:270}], answer: 0 },
+      { type: "analogy", q: "« Rare » est à « fréquent » ce que « fragile » est à…", options: ["robuste", "cassant", "précieux", "lourd"], answer: 0 },
+      { type: "sequence", seq: "7 · 10 · 8 · 11 · 9 · 12 · ?", options: ["10", "13", "11", "9"], answer: 0 },
+      { type: "verbal", q: "Un train part à 14 h 40. Le trajet dure 1 h 35. À quelle heure arrive-t-il ?", options: ["16 h 15", "16 h 05", "16 h 25", "15 h 55"], answer: 0 },
+      { type: "matrix", cells: [
+          {s:"circle",n:1,f:"solid"},{s:"square",n:2,f:"solid"},{s:"triangle",n:3,f:"solid"},
+          {s:"square",n:3,f:"solid"},{s:"triangle",n:1,f:"solid"},{s:"circle",n:2,f:"solid"},
+          {s:"triangle",n:2,f:"solid"},{s:"circle",n:3,f:"solid"}],
+        options: [{s:"square",n:1,f:"solid"},{s:"square",n:2,f:"solid"},{s:"square",n:3,f:"solid"},{s:"triangle",n:1,f:"solid"},{s:"circle",n:1,f:"solid"},{s:"square",n:1,f:"empty"}], answer: 0 },
+      { type: "analogy", q: "L'archipel est à l'île ce que la constellation est à…", options: ["l'étoile", "la galaxie", "la planète", "la nuit"], answer: 0 },
+      { type: "sequence", seq: "2 · 3 · 5 · 9 · 17 · ?", options: ["33", "31", "34", "25"], answer: 0 },
+      { type: "verbal", q: "Tous les zorbs sont bleus. Certains objets bleus sont ronds. Peut-on affirmer que certains zorbs sont ronds ?", options: ["On ne peut pas le savoir", "Oui, forcément", "Non, aucun zorb n'est rond", "Oui, tous les zorbs sont ronds"], answer: 0 },
+      { type: "matrix", cells: [
+          {s:"circle",n:1,f:"solid"},{s:"circle",n:1,f:"solid"},{s:"circle",n:2,f:"solid"},
+          {s:"square",n:2,f:"half"},{s:"square",n:1,f:"half"},{s:"square",n:3,f:"half"},
+          {s:"diamond",n:1,f:"empty"},{s:"diamond",n:2,f:"empty"}],
+        options: [{s:"diamond",n:3,f:"empty"},{s:"diamond",n:2,f:"empty"},{s:"diamond",n:3,f:"solid"},{s:"diamond",n:4,f:"empty"},{s:"square",n:3,f:"empty"},{s:"diamond",n:1,f:"empty"}], answer: 0 },
+      { type: "sequence", seq: "100 · 95 · 85 · 70 · 50 · ?", options: ["25", "30", "20", "35"], answer: 0 },
+      { type: "analogy", q: "La balance mesure la masse ; le chronomètre mesure…", options: ["la durée", "la vitesse", "la distance", "l'heure qu'il est"], answer: 0 },
+      { type: "verbal", q: "Dans une file d'attente, Inès est 7e en partant du début et 12e en partant de la fin. Combien de personnes compte la file ?", options: ["18", "19", "17", "20"], answer: 0 },
+      { type: "matrix", cells: [
+          {s:"circle",n:3,f:"empty"},{s:"square",n:2,f:"empty"},{s:"triangle",n:1,f:"empty"},
+          {s:"square",n:3,f:"solid"},{s:"triangle",n:2,f:"solid"},{s:"circle",n:1,f:"solid"},
+          {s:"triangle",n:3,f:"half"},{s:"circle",n:2,f:"half"}],
+        options: [{s:"square",n:1,f:"half"},{s:"square",n:1,f:"solid"},{s:"circle",n:1,f:"half"},{s:"square",n:2,f:"half"},{s:"triangle",n:1,f:"half"},{s:"square",n:3,f:"half"}], answer: 0 },
+      { type: "sequence", seq: "A · C · F · J · O · ?", options: ["U", "T", "V", "S"], answer: 0 },
+      { type: "matrix", cells: [
+          {s:"arrow",n:1,f:"solid",r:0},{s:"arrow",n:2,f:"solid",r:90},{s:"arrow",n:3,f:"solid",r:180},
+          {s:"arrow",n:2,f:"solid",r:0},{s:"arrow",n:3,f:"solid",r:90},{s:"arrow",n:4,f:"solid",r:180},
+          {s:"arrow",n:3,f:"solid",r:0},{s:"arrow",n:4,f:"solid",r:90}],
+        options: [{s:"arrow",n:5,f:"solid",r:180},{s:"arrow",n:4,f:"solid",r:180},{s:"arrow",n:5,f:"solid",r:90},{s:"arrow",n:5,f:"solid",r:0},{s:"arrow",n:6,f:"solid",r:180},{s:"arrow",n:3,f:"solid",r:180}], answer: 0 },
+      { type: "sequence", seq: "3 · 4 · 7 · 16 · 43 · ?", options: ["124", "86", "129", "100"], answer: 0 }
+    ],
+
+    /* ---------- Big Five : traits, facettes, 100 affirmations ----------
+       Format d'un item : [trait, facette, sens, texte] ; sens -1 = item inversé. */
+    traits: {
+      O: { name: "Ouverture", def: "Le goût pour les idées, l'imaginaire, l'art et la nouveauté.",
+        low: "Vous aimez ce qui est concret, éprouvé et utile. Plutôt que de courir après chaque nouveauté, vous approfondissez ce qui marche. Cela fait de vous une personne pragmatique et constante, sur qui l'on peut compter pour garder les pieds sur terre quand les autres s'emballent. Le revers possible : passer à côté d'une bonne idée parce qu'elle sort des sentiers battus.",
+        mid: "Vous dosez curiosité et réalisme. Vous êtes prêt·e à essayer du nouveau quand il a du sens, sans renoncer à vos repères. Selon le contexte, vous pouvez rêver un projet ou le ramener à ce qui est faisable : un équilibre précieux en équipe.",
+        high: "Votre esprit aime circuler : idées neuves, univers artistiques, questions sans réponse. Vous faites des liens là où d'autres voient des cases séparées, et la routine vous pèse vite. C'est une source d'inventivité ; le défi est parfois de finir ce que la curiosité a commencé." },
+      C: { name: "Conscienciosité", def: "L'organisation, la persévérance et le sens des engagements.",
+        low: "Vous fonctionnez à l'élan plus qu'au plan. Vous savez improviser, vous adapter et lâcher prise quand les choses changent. Les cadres trop rigides vous étouffent. Le risque : laisser filer des échéances ou des promesses, et vous mettre la pression au dernier moment.",
+        mid: "Vous savez vous organiser quand l'enjeu le demande, sans en faire une règle de vie. Vous alternez des phases très structurées et des moments plus libres. Cette souplesse vous évite à la fois le chaos et la rigidité.",
+        high: "On peut compter sur vous : vous planifiez, vous tenez vos engagements et vous allez au bout des choses. Les listes, l'ordre et la régularité vous rassurent et vous rendent efficace. Le revers : une exigence envers vous-même qui peut devenir lourde, et un inconfort face à l'imprévu." },
+      E: { name: "Extraversion", def: "L'énergie tournée vers l'extérieur : contacts, action, enthousiasme.",
+        low: "Vous puisez votre énergie dans le calme et les échanges en petit comité. Vous préférez écouter, observer et réfléchir avant de parler. Ce n'est pas de la timidité forcée : c'est un rythme. Les autres apprécient souvent votre attention et la profondeur de vos conversations.",
+        mid: "Vous êtes à l'aise en groupe comme seul·e, selon l'humeur et le moment. Vous savez animer une discussion, puis vous retirer pour recharger. Cette double compétence vous permet de vous adapter à des milieux très différents.",
+        high: "Le monde extérieur vous donne de l'énergie : rencontres, projets, mouvement. Vous prenez facilement la parole et votre enthousiasme est contagieux. Le défi est parfois de laisser de la place au silence, et aux personnes plus discrètes." },
+      A: { name: "Agréabilité", def: "La bienveillance, la confiance et le goût de la coopération.",
+        low: "Vous dites les choses franchement et vous défendez vos positions. Vous ne vous laissez pas facilement attendrir ni manipuler, ce qui est un atout dans les négociations. Le risque : paraître dur·e ou distant·e, même quand ce n'est pas votre intention.",
+        mid: "Vous savez être chaleureux·se sans être naïf·ve. Vous coopérez volontiers, mais vous savez aussi dire non et défendre vos intérêts. Cet équilibre vous rend à la fois agréable et difficile à manipuler.",
+        high: "Vous êtes attentif·ve aux autres, prompt·e à aider et à pardonner. L'harmonie compte beaucoup pour vous, et les gens se sentent bien à vos côtés. Le revers : du mal à dire non, et la tentation de faire passer vos besoins après ceux des autres." },
+      N: { name: "Sensibilité émotionnelle", def: "La tendance à ressentir intensément le stress, l'inquiétude ou la contrariété (on l'appelle aussi névrosisme).",
+        low: "Vous gardez votre calme quand la pression monte. Les contrariétés glissent assez vite et vous retrouvez rapidement votre équilibre. C'est une force dans les situations de crise ; veillez simplement à ne pas sous-estimer ce que ressentent les personnes plus sensibles.",
+        mid: "Vous ressentez le stress et les émotions sans vous laisser submerger durablement. Certaines périodes vous secouent plus que d'autres, et vous trouvez en général le chemin du retour au calme.",
+        high: "Vous ressentez les choses avec intensité : inquiétudes, frustrations et doutes prennent de la place. Cette sensibilité va souvent de pair avec une grande vigilance et une bonne lecture des risques. Prendre soin de votre sommeil, de vos appuis et de vos moments de décompression vous aide à en garder le meilleur." }
+    },
+    facets: {
+      O1: { t: "O", name: "Imagination", low: "Vous préférez le réel aux mondes inventés.", mid: "Vous rêvez à l'occasion, sans vous perdre.", high: "Votre esprit fabrique volontiers des histoires et des scénarios." },
+      O2: { t: "O", name: "Curiosité intellectuelle", low: "Les idées vous intéressent surtout quand elles servent.", mid: "Vous creusez les sujets qui vous parlent.", high: "Comprendre pour le plaisir de comprendre vous anime." },
+      O3: { t: "O", name: "Sensibilité esthétique", low: "L'art et le beau passent au second plan.", mid: "Certaines œuvres ou certains lieux vous touchent.", high: "La beauté, la musique et les détails visuels vous émeuvent." },
+      O4: { t: "O", name: "Goût de la nouveauté", low: "Vos habitudes vous rassurent et vous conviennent.", mid: "Vous testez du nouveau quand l'envie vous prend.", high: "Changer, essayer, découvrir : vous en redemandez." },
+      C1: { t: "C", name: "Organisation", low: "Votre ordre est souple, parfois créatif.", mid: "Vous rangez quand c'est nécessaire.", high: "Chaque chose a sa place et votre agenda est tenu." },
+      C2: { t: "C", name: "Persévérance", low: "Vous changez de cap quand l'élan retombe.", mid: "Vous tenez la distance sur ce qui compte.", high: "Une fois lancé·e, vous allez au bout." },
+      C3: { t: "C", name: "Fiabilité", low: "Vos engagements sont parfois négociables.", mid: "Vous tenez la plupart de vos promesses.", high: "Votre parole vaut contrat." },
+      C4: { t: "C", name: "Prudence", low: "Vous décidez vite, quitte à corriger après.", mid: "Vous réfléchissez quand l'enjeu est réel.", high: "Vous pesez les conséquences avant d'agir." },
+      E1: { t: "E", name: "Sociabilité", low: "Les petits comités vous vont mieux que les foules.", mid: "Vous aimez le monde, à doses choisies.", high: "Un groupe animé est votre terrain de jeu." },
+      E2: { t: "E", name: "Assurance", low: "Vous laissez volontiers les autres mener.", mid: "Vous prenez la main quand il le faut.", high: "Vous prenez naturellement la parole et la direction." },
+      E3: { t: "E", name: "Énergie", low: "Vous préférez un rythme posé.", mid: "Votre tempo varie selon les jours.", high: "Vous enchaînez les activités sans vous lasser." },
+      E4: { t: "E", name: "Enthousiasme", low: "Votre joie est discrète, plus calme que bruyante.", mid: "Vous vous enthousiasmez pour ce qui vous touche.", high: "Vos élans de joie sont fréquents et communicatifs." },
+      A1: { t: "A", name: "Bienveillance", low: "Vous gardez une distance avec les soucis des autres.", mid: "Vous aidez volontiers quand on vous le demande.", high: "Vous êtes très attentif·ve au bien-être d'autrui." },
+      A2: { t: "A", name: "Confiance", low: "Vous attendez des preuves avant d'accorder votre confiance.", mid: "Votre confiance se gagne, mais vite.", high: "Vous prêtez spontanément de bonnes intentions aux gens." },
+      A3: { t: "A", name: "Coopération", low: "Vous défendez votre point de vue sans détour.", mid: "Vous savez céder sur l'accessoire.", high: "L'entente compte plus pour vous que d'avoir raison." },
+      A4: { t: "A", name: "Modestie", low: "Vous assumez pleinement vos réussites.", mid: "Vous parlez de vos succès sans en faire trop.", high: "Vous préférez mettre le collectif en lumière." },
+      N1: { t: "N", name: "Anxiété", low: "Les inquiétudes vous effleurent à peine.", mid: "Vous vous inquiétez quand il y a de quoi.", high: "Votre esprit anticipe souvent ce qui pourrait mal tourner." },
+      N2: { t: "N", name: "Irritabilité", low: "Il faut beaucoup pour vous agacer.", mid: "Vous vous agacez parfois, puis ça passe.", high: "Les contrariétés vous font vite monter en pression." },
+      N3: { t: "N", name: "Moral en dents de scie", low: "Votre humeur est stable et plutôt sereine.", mid: "Vous connaissez des creux passagers.", high: "Les doutes et le découragement vous visitent souvent." },
+      N4: { t: "N", name: "Vulnérabilité au stress", low: "L'urgence vous rend plutôt plus efficace.", mid: "Vous tenez la pression, jusqu'à un certain point.", high: "Quand tout s'accumule, vous vous sentez vite dépassé·e." }
+    },
+    big5Items: [
+      ["O","O1",1,"Je me surprends souvent à inventer des histoires dans ma tête."],
+      ["O","O1",1,"Quand je m'ennuie, mon esprit part facilement vers des mondes imaginaires."],
+      ["O","O1",-1,"Je préfère m'en tenir aux faits plutôt que de laisser vagabonder mon esprit."],
+      ["O","O1",1,"J'imagine parfois en détail des scénarios qui n'arriveront sans doute jamais."],
+      ["O","O1",-1,"Les rêveries me paraissent être une perte de temps."],
+      ["O","O2",1,"J'aime comprendre comment fonctionnent les choses, même sans utilité immédiate."],
+      ["O","O2",1,"Une question sans réponse peut m'occuper l'esprit pendant des jours."],
+      ["O","O2",-1,"Les débats d'idées abstraites m'ennuient vite."],
+      ["O","O2",1,"Je lis volontiers sur des sujets très éloignés de mon quotidien."],
+      ["O","O2",-1,"Je ne vois pas l'intérêt d'apprendre des choses qui ne servent à rien de concret."],
+      ["O","O3",1,"Une belle musique peut me donner des frissons."],
+      ["O","O3",1,"Je remarque des détails de lumière, de couleur ou de forme que d'autres ne voient pas."],
+      ["O","O3",-1,"Les musées et les expositions me laissent plutôt indifférent·e."],
+      ["O","O3",1,"Je peux rester longtemps devant un paysage ou une œuvre qui me touche."],
+      ["O","O3",-1,"La décoration d'un lieu m'est complètement égale."],
+      ["O","O4",1,"Au restaurant, je choisis volontiers un plat que je n'ai jamais goûté."],
+      ["O","O4",1,"J'aime changer mes habitudes juste pour voir ce que ça donne."],
+      ["O","O4",-1,"Je me sens mieux quand mes journées suivent toujours le même rythme."],
+      ["O","O4",1,"Partir dans un endroit inconnu m'attire plus qu'il ne m'inquiète."],
+      ["O","O4",-1,"Je reste fidèle aux mêmes lieux, aux mêmes plats et aux mêmes trajets."],
+      ["C","C1",1,"Mes affaires ont chacune une place précise."],
+      ["C","C1",1,"Je fais des listes pour ne rien oublier."],
+      ["C","C1",-1,"Mon bureau ou mon téléphone ressemble souvent à un joyeux désordre."],
+      ["C","C1",1,"Je planifie mes semaines à l'avance."],
+      ["C","C1",-1,"Je passe beaucoup de temps à chercher des objets égarés."],
+      ["C","C2",1,"Quand je commence quelque chose, je vais jusqu'au bout."],
+      ["C","C2",1,"Je continue une tâche même quand elle devient ennuyeuse."],
+      ["C","C2",-1,"J'abandonne facilement quand les difficultés s'accumulent."],
+      ["C","C2",1,"Je me fixe des objectifs ambitieux et je m'y tiens."],
+      ["C","C2",-1,"Je remets souvent à demain ce que je pourrais faire aujourd'hui."],
+      ["C","C3",1,"Quand je promets quelque chose, on peut compter sur moi."],
+      ["C","C3",1,"J'arrive à l'heure à mes rendez-vous."],
+      ["C","C3",-1,"Il m'arrive d'oublier des engagements pris auprès des autres."],
+      ["C","C3",1,"Je rends ce qu'on me prête dans l'état où je l'ai reçu."],
+      ["C","C3",-1,"Je laisse parfois les autres finir le travail à ma place."],
+      ["C","C4",1,"Je réfléchis aux conséquences avant d'agir."],
+      ["C","C4",1,"Je relis un message important avant de l'envoyer."],
+      ["C","C4",-1,"J'achète parfois des choses sur un coup de tête."],
+      ["C","C4",1,"Je prends le temps de comparer avant de décider."],
+      ["C","C4",-1,"Je dis souvent des choses que je regrette ensuite."],
+      ["E","E1",1,"Je me sens bien au milieu d'un groupe animé."],
+      ["E","E1",1,"J'engage facilement la conversation avec des inconnus."],
+      ["E","E1",-1,"Après une soirée entourée de monde, j'ai besoin de longues heures seul·e."],
+      ["E","E1",1,"J'aime organiser des sorties à plusieurs."],
+      ["E","E1",-1,"J'évite les fêtes où je connais peu de monde."],
+      ["E","E2",1,"Dans un groupe, je prends naturellement la parole."],
+      ["E","E2",1,"Je défends mon avis sans difficulté devant plusieurs personnes."],
+      ["E","E2",-1,"Je préfère laisser les autres décider à ma place."],
+      ["E","E2",1,"On me confie souvent le rôle de meneur ou de meneuse."],
+      ["E","E2",-1,"J'hésite à exprimer mes idées en réunion."],
+      ["E","E3",1,"Je suis souvent en mouvement, avec mille choses à faire."],
+      ["E","E3",1,"Mes proches me décrivent comme une personne pleine d'énergie."],
+      ["E","E3",-1,"J'aime prendre les choses à un rythme lent et tranquille."],
+      ["E","E3",1,"Je peux enchaîner plusieurs activités dans une journée sans me lasser."],
+      ["E","E3",-1,"Je me sens vite à plat quand le programme est chargé."],
+      ["E","E4",1,"Je ris facilement et de bon cœur."],
+      ["E","E4",1,"Je m'enthousiasme vite pour un nouveau projet."],
+      ["E","E4",-1,"On me dit parfois que je manque d'entrain."],
+      ["E","E4",1,"Je ressens souvent une joie vive, même pour de petites choses."],
+      ["E","E4",-1,"Il en faut beaucoup pour me faire sauter de joie."],
+      ["A","A1",1,"Je suis touché·e quand quelqu'un traverse une période difficile."],
+      ["A","A1",1,"Je prends le temps d'aider, même quand je suis occupé·e."],
+      ["A","A1",-1,"Les problèmes des autres ne me concernent pas vraiment."],
+      ["A","A1",1,"Je veille à ce que chacun se sente bien accueilli."],
+      ["A","A1",-1,"Je trouve que les gens se plaignent trop."],
+      ["A","A2",1,"Je pars du principe que les gens sont plutôt honnêtes."],
+      ["A","A2",1,"Je fais confiance assez vite aux personnes que je rencontre."],
+      ["A","A2",-1,"Je me demande souvent ce que les gens ont derrière la tête."],
+      ["A","A2",1,"Je crois que la plupart des gens veulent bien faire."],
+      ["A","A2",-1,"Je me méfie des gens qui sont trop gentils."],
+      ["A","A3",1,"Je cherche des compromis plutôt que d'imposer mon point de vue."],
+      ["A","A3",1,"Je pardonne assez facilement."],
+      ["A","A3",-1,"J'aime avoir le dernier mot dans une dispute."],
+      ["A","A3",1,"Je préfère la bonne entente à la victoire dans un débat."],
+      ["A","A3",-1,"Je peux être cassant·e quand quelqu'un me contrarie."],
+      ["A","A4",1,"Je mets rarement mes réussites en avant."],
+      ["A","A4",1,"Je suis mal à l'aise quand on me couvre de compliments."],
+      ["A","A4",-1,"Je pense être plus doué·e que la plupart des gens."],
+      ["A","A4",1,"Je préfère qu'on remarque le travail du groupe plutôt que le mien."],
+      ["A","A4",-1,"J'aime qu'on parle de mes succès."],
+      ["N","N1",1,"Je m'inquiète pour des choses qui n'arriveront peut-être jamais."],
+      ["N","N1",1,"Avant un événement important, j'ai du mal à dormir."],
+      ["N","N1",-1,"Je reste détendu·e dans la plupart des situations."],
+      ["N","N1",1,"Je pense souvent à tout ce qui pourrait mal tourner."],
+      ["N","N1",-1,"Les imprévus me dérangent très peu."],
+      ["N","N2",1,"Je m'agace facilement pour de petites choses."],
+      ["N","N2",1,"Dans les embouteillages ou les files d'attente, je perds patience."],
+      ["N","N2",-1,"Il faut vraiment beaucoup pour me mettre en colère."],
+      ["N","N2",1,"Mon humeur change vite quand quelque chose me contrarie."],
+      ["N","N2",-1,"Je garde mon calme même quand on me provoque."],
+      ["N","N3",1,"Il m'arrive de me sentir découragé·e sans raison précise."],
+      ["N","N3",1,"Je doute souvent de ma propre valeur."],
+      ["N","N3",-1,"Je me sens généralement content·e de moi."],
+      ["N","N3",1,"J'ai parfois l'impression que rien ne va comme je voudrais."],
+      ["N","N3",-1,"Je me relève vite après une déception."],
+      ["N","N4",1,"Quand tout arrive en même temps, je me sens dépassé·e."],
+      ["N","N4",1,"Sous pression, j'ai du mal à garder les idées claires."],
+      ["N","N4",-1,"Je reste efficace même dans l'urgence."],
+      ["N","N4",1,"Les critiques me déstabilisent longtemps."],
+      ["N","N4",-1,"Je sais faire face aux crises sans paniquer."]
+    ],
+
+    /* ---------- Type à 4 lettres : 16 questions à deux choix ----------
+       axis : EI, SN, TF, JP ; a = première lettre de l'axe, b = seconde. */
+    typeQuestions: [
+      { axis: "EI", q: "Après une semaine chargée, vous rechargez vos batteries…", a: "en voyant du monde", b: "au calme, de votre côté" },
+      { axis: "SN", q: "Pour prendre en main un nouvel appareil…", a: "vous suivez les étapes du mode d'emploi", b: "vous tâtonnez en devinant la logique" },
+      { axis: "TF", q: "Un·e ami·e vous montre un projet plein de défauts…", a: "vous listez ce qui cloche, pour l'aider", b: "vous commencez par l'encourager" },
+      { axis: "JP", q: "Vos prochaines vacances…", a: "programme prévu, réservations faites", b: "on verra sur place" },
+      { axis: "EI", q: "Quand une idée vous vient…", a: "vous la dites à voix haute pour la faire mûrir", b: "vous la laissez mûrir avant d'en parler" },
+      { axis: "SN", q: "On vous raconte un voyage. Vous retenez surtout…", a: "les détails pratiques : trajets, prix, horaires", b: "l'ambiance et ce qu'on pourrait y vivre" },
+      { axis: "TF", q: "Pour une décision importante…", a: "vous pesez le pour et le contre", b: "vous pensez d'abord aux personnes concernées" },
+      { axis: "JP", q: "Un travail à rendre dans deux semaines…", a: "vous commencez tôt et avancez régulièrement", b: "vous accélérez dans la dernière ligne droite" },
+      { axis: "EI", q: "Dans une soirée…", a: "vous faites le tour des nouvelles têtes", b: "vous discutez longuement avec une ou deux personnes" },
+      { axis: "SN", q: "Vous faites plus confiance…", a: "à ce qui a fait ses preuves", b: "à une intuition qui ouvre une piste nouvelle" },
+      { axis: "TF", q: "Le compliment qui vous ferait le plus plaisir…", a: "« Ton raisonnement est imparable »", b: "« Tu sais mettre les gens à l'aise »" },
+      { axis: "JP", q: "Votre liste de tâches est…", a: "un plaisir à cocher", b: "une suggestion plus qu'une obligation" },
+      { axis: "EI", q: "Un appel imprévu d'un proche…", a: "avec plaisir, on se parle tout de suite", b: "vous préférez un message, à lire quand vous voulez" },
+      { axis: "SN", q: "Devant un film, vous remarquez surtout…", a: "les décors, les détails, la cohérence", b: "les symboles et ce que l'histoire veut dire" },
+      { axis: "TF", q: "Dans un désaccord, le plus important est…", a: "d'avoir raison sur le fond", b: "de préserver la relation" },
+      { axis: "JP", q: "Un plan qui change à la dernière minute…", a: "ça vous agace", b: "ça vous amuse plutôt" }
+    ],
+    axes: {
+      EI: { E: "Extraversion : vous rechargez votre énergie au contact des autres.", I: "Introversion : vous rechargez votre énergie au calme." },
+      SN: { S: "Sensation : vous vous fiez au concret et à l'expérience.", N: "Intuition : vous vous fiez aux idées et aux possibilités." },
+      TF: { T: "Pensée : vous décidez d'abord avec la logique.", F: "Sentiment : vous décidez d'abord avec les valeurs et les personnes." },
+      JP: { J: "Jugement : vous aimez que les choses soient planifiées.", P: "Perception : vous aimez garder des options ouvertes." }
+    },
+    profiles: {
+      ISTJ: { nick: "Le gardien du phare", app: "le calendrier partagé, rempli trois mois à l'avance",
+        desc: "Solide, méthodique et fidèle au poste, vous êtes la lumière qui ne s'éteint pas quand la mer s'agite. Vous croyez aux choses bien faites, aux promesses tenues et aux procédures qui ont fait leurs preuves.",
+        strengths: "Fiabilité, rigueur, sens du devoir, mémoire des détails.", watch: "Le changement imposé sans explication peut vous braquer : demandez le « pourquoi » avant de dire non." },
+      ISFJ: { nick: "Le jardinier attentif", app: "le groupe familial, dont vous connaissez tous les anniversaires",
+        desc: "Vous prenez soin des gens comme d'un jardin : patiemment, discrètement, au bon moment. Vous remarquez ce dont chacun a besoin et vous agissez sans bruit.",
+        strengths: "Dévouement, sens pratique, loyauté, mémoire des personnes.", watch: "À force de faire passer les autres d'abord, vous pouvez vous oublier. Vos besoins comptent aussi." },
+      INFJ: { nick: "Le cartographe des âmes", app: "un carnet de notes chiffré, plein d'idées sur le sens de la vie",
+        desc: "Vous lisez entre les lignes et devinez ce que les gens ne disent pas. Animé·e par une vision, vous cherchez à rendre le monde un peu plus juste, une personne à la fois.",
+        strengths: "Intuition des personnes, profondeur, idéalisme concret.", watch: "Vous pouvez vous épuiser à porter les émotions des autres. Gardez des zones de silence." },
+      INTJ: { nick: "L'horloger visionnaire", app: "un tableur avec des formules que vous seul·e comprenez",
+        desc: "Vous voyez le mécanisme derrière les choses et vous savez déjà comment l'améliorer. Indépendant·e et exigeant·e, vous construisez des plans à long terme… et vous les suivez.",
+        strengths: "Vision stratégique, autonomie, logique, détermination.", watch: "Tout le monde ne voit pas la fin du plan : expliquer le chemin évite de paraître froid·e." },
+      ISTP: { nick: "Le bricoleur de génie", app: "une appli de tutoriels de réparation, pour le plaisir",
+        desc: "Calme en apparence, vous êtes redoutable quand il faut agir : vous comprenez comment marchent les choses en les démontant. Vous aimez la liberté et les solutions efficaces.",
+        strengths: "Sang-froid, habileté, pragmatisme, sens de l'urgence.", watch: "Votre besoin d'indépendance peut passer pour du détachement. Un mot d'explication rassure vos proches." },
+      ISFP: { nick: "L'aquarelliste", app: "la galerie photo, remplie de couchers de soleil",
+        desc: "Vous vivez au présent, avec une sensibilité fine pour la beauté et l'authenticité. Discret·e, vous exprimez beaucoup à travers ce que vous faites plutôt que ce que vous dites.",
+        strengths: "Sens esthétique, douceur, authenticité, adaptabilité.", watch: "Les conflits vous font fuir ; pourtant vos avis méritent d'être entendus." },
+      INFP: { nick: "Le conteur idéaliste", app: "une appli d'écriture, avec douze histoires commencées",
+        desc: "Vous portez un monde intérieur riche et des valeurs très claires. Vous cherchez le sens de ce que vous faites et vous croyez au meilleur des gens.",
+        strengths: "Empathie, créativité, intégrité, imagination.", watch: "L'écart entre l'idéal et le réel peut vous décourager : les petits pas comptent aussi." },
+      INTP: { nick: "L'explorateur d'idées", app: "un navigateur avec 47 onglets ouverts",
+        desc: "Les idées sont votre terrain de jeu. Vous aimez démonter les théories, trouver la faille et construire des modèles. Votre curiosité ne prend jamais de vacances.",
+        strengths: "Analyse, originalité, objectivité, curiosité.", watch: "Passer de l'idée à l'action demande parfois un coup de pouce : fixez-vous une échéance." },
+      ESTP: { nick: "Le pilote d'essai", app: "le GPS, toujours avec un itinéraire bis",
+        desc: "Vous aimez l'action, le concret et les défis à relever tout de suite. Vous lisez une situation en un clin d'œil et vous réagissez vite.",
+        strengths: "Réactivité, audace, sens pratique, aisance sociale.", watch: "Foncer est un talent ; prendre deux minutes pour vérifier évite certains crashs." },
+      ESFP: { nick: "L'étincelle de la fête", app: "la messagerie, où vous lancez toutes les sorties",
+        desc: "Vous mettez de la couleur dans la vie des autres. Spontané·e, chaleureux·se et généreux·se, vous savez profiter du moment et y entraîner tout le monde.",
+        strengths: "Enthousiasme, générosité, présence, sens de l'humour.", watch: "Le long terme peut sembler ennuyeux, mais votre futur vous remerciera d'y penser un peu." },
+      ENFP: { nick: "Le semeur d'enthousiasme", app: "les notes vocales, pleines d'idées lancées à 2 h du matin",
+        desc: "Vous voyez des possibilités partout et chez tout le monde. Votre énergie inspire, vos idées fusent et vous savez créer des liens entre des gens très différents.",
+        strengths: "Inspiration, créativité, chaleur, ouverture.", watch: "Mille projets commencés, c'est grisant : choisir lesquels finir l'est aussi." },
+      ENTP: { nick: "L'inventeur à contre-courant", app: "le forum où vous débattez juste pour le plaisir",
+        desc: "Vous aimez remettre en question l'évidence et tester des idées en les poussant dans leurs retranchements. Rapide, inventif·ve et joueur·se, vous adorez un bon débat.",
+        strengths: "Inventivité, répartie, vision des possibles, audace intellectuelle.", watch: "Le débat vous amuse, pas toujours votre interlocuteur : vérifiez qu'il joue aussi." },
+      ESTJ: { nick: "Le chef de chantier", app: "la liste de tâches partagée, que vous mettez à jour",
+        desc: "Vous aimez que les choses avancent, et bien. Clair·e, organisé·e et direct·e, vous savez répartir les rôles et tenir les délais.",
+        strengths: "Organisation, efficacité, sens des responsabilités, clarté.", watch: "Tout le monde n'a pas votre rythme : un peu de souplesse rend l'équipe plus forte." },
+      ESFJ: { nick: "L'hôte qui rassemble", app: "le sondage pour trouver une date qui arrange tout le monde",
+        desc: "Vous créez du lien et de l'harmonie partout où vous passez. Attentif·ve aux traditions et aux personnes, vous faites en sorte que chacun trouve sa place.",
+        strengths: "Sens de l'accueil, fiabilité, chaleur, coopération.", watch: "Le regard des autres pèse lourd : votre propre avis est une bonne boussole aussi." },
+      ENFJ: { nick: "Le chef d'orchestre", app: "la visio de groupe que vous animez avec entrain",
+        desc: "Vous savez faire jouer ensemble des gens très différents. Charismatique et attentif·ve, vous aidez chacun à donner le meilleur de lui-même.",
+        strengths: "Leadership bienveillant, communication, vision partagée.", watch: "Vous pouvez porter trop de choses pour les autres : déléguer, c'est aussi faire confiance." },
+      ENTJ: { nick: "Le stratège de la cordée", app: "le tableau de bord de projet, avec ses jalons en couleur",
+        desc: "Vous fixez le cap et entraînez les autres vers le sommet. Décidé·e, logique et ambitieux·se, vous aimez transformer une vision en résultats concrets.",
+        strengths: "Décision, organisation, ambition, sens stratégique.", watch: "La cordée avance mieux quand chacun a pu donner son avis sur l'itinéraire." }
+    },
+
+    /* ---------- Faits pour les pauses (formulés avec prudence) ---------- */
+    facts: [
+      "Les « Big Five » viennent d'une idée simple : ce qui compte chez les gens a fini par entrer dans la langue. En triant des milliers d'adjectifs, des chercheurs ont vu se dessiner cinq grandes familles de traits.",
+      "Un score de QI est une position, pas une quantité : 100 correspond à la moyenne d'un groupe de référence, et environ deux personnes sur trois se situent entre 85 et 115.",
+      "Au XXe siècle, les scores bruts aux tests de raisonnement ont augmenté d'une génération à l'autre dans de nombreux pays. C'est l'« effet Flynn », et c'est pour cela que les tests doivent être réétalonnés.",
+      "Certaines affirmations de ce test sont formulées « à l'envers ». Elles servent à repérer les réponses données sans lire : être d'accord avec tout finit par se voir.",
+      "La personnalité bouge doucement avec l'âge : en moyenne, on devient un peu plus organisé et un peu plus conciliant au fil de la vie adulte.",
+      "Fatigue, faim et stress pèsent sur les performances en logique. Un résultat est une photo d'un moment, pas une étiquette pour la vie.",
+      "Il n'existe pas de « bon » profil de personnalité : chaque pôle d'un trait a ses avantages selon la situation.",
+      "Les types à 4 lettres présentent les préférences comme des oppositions. Les recherches décrivent plutôt des dimensions continues, où beaucoup de gens se situent près du milieu.",
+      "Dans une matrice, la règle se cache souvent dans plusieurs attributs à la fois : la forme, le nombre, le remplissage ou l'orientation.",
+      "Répondre vite n'est pas répondre mieux : dans les questionnaires de personnalité, la première impression est souvent la plus juste, mais il n'y a aucune course."
+    ],
+
+    /* ---------- Comparaisons (à partir du percentile théorique) ---------- */
+    compare: [
+      { title: "La rame de métro", make: (p) => {
+          const n = Math.round(p * 300);
+          return { big: `${n} / 300`, text: `Dans une rame bondée de 300 voyageurs tirés au hasard, vous auriez en théorie un meilleur score que ${n} d'entre eux.` }; } },
+      { title: "Le classement en ligne", make: (p) => {
+          const rank = Math.max(1, Math.round((1 - p) * 1000));
+          return { big: `${rank}e`, text: `Sur un serveur de jeu de 1 000 joueurs classés à cette épreuve, votre score théorique vous placerait vers la ${rank}e place.` }; } },
+      { title: "La rareté", make: (p) => {
+          const r = 1 / Math.max(1e-6, 1 - p);
+          const n = r < 10 ? Math.round(r * 10) / 10 : Math.round(r);
+          return { big: `1 sur ${String(n).replace(".", ",")}`, text: `Un score au moins égal au vôtre concerne en théorie environ une personne sur ${String(n).replace(".", ",")}. De quoi en croiser une dans une longue file au café.` }; } }
+    ]
+  }
+};
+
+/* =====================================================================
+   NORMES BIG FIVE
+   Source visée : Soto, C. J. & John, O. P. (2017). The next Big Five
+   Inventory (BFI-2). Journal of Personality and Social Psychology,
+   113(1), 117-143. Échantillon Internet de validation (étude 3).
+   Valeurs relevées dans des extraits de moteur de recherche (moyennes
+   sur l'échelle 1-5). Le PDF original n'a pas pu être ouvert depuis
+   cet environnement : le tableau n'a donc pas été vérifié à la source,
+   et la valeur de « Negative Emotionality » est incomplète.
+   De plus, ces normes portent sur un autre questionnaire (BFI-2) : elles
+   ne s'appliquent qu'approximativement aux items originaux de Facettes.
+   => NORMES À VÉRIFIER. Tant que verified === false, rien n'est affiché.
+   ===================================================================== */
+const NORMS_BIG5 = {
+  status: "NORMES À VÉRIFIER",
+  verified: false,
+  scale: "moyenne des items, 1 à 5",
+  source: "Soto & John (2017), JPSP 113(1), 117-143, BFI-2, échantillon Internet (étude 3) — non vérifié à la source",
+  O: { mean: 3.77, sd: 0.63 },
+  C: { mean: 3.38, sd: 0.72 },
+  E: { mean: 3.41, sd: 0.70 },
+  A: { mean: 3.65, sd: 0.51 },
+  N: { mean: 2.98, sd: null } // écart-type manquant dans l'extrait consulté
+};
+
+/* =====================================================================
+   CONVERSION QI — HYPOTHÈSE DE TRAVAIL, NON ÉTALONNÉE.
+   Aucune passation réelle n'a servi à fixer ces valeurs. Elles supposent
+   qu'un adulte moyen réussit environ 17 énigmes sur 30 avec un écart-type
+   de 5. À remplacer par des valeurs mesurées si le test est un jour étalonné.
+   ===================================================================== */
+const IQ_CALIBRATION = { rawMean: 17, rawSd: 5, mean: 100, sd: 15, min: 55, max: 145, status: "À ÉTALONNER" };
+</script>
+<script>
+"use strict";
+/* =====================================================================
+   APPLICATION — aucune donnée ne quitte la page, rien n'est stocké.
+   ===================================================================== */
+const T = I18N[LANG];
+const C = CONTENT[LANG];
+const TRAITS = ["O", "C", "E", "A", "N"];
+const LOGIC_LIMIT = 45;          // secondes par énigme
+const BIG5_PAUSE_EVERY = 13;     // pause toutes les 13 affirmations
+const $app = document.getElementById("app");
+const $live = document.getElementById("live");
+
+/* ---------- utilitaires ---------- */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "html") el.innerHTML = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(frTypo(String(kid))));
+  return el;
+}
+/* Espaces insécables avant ? ! : ; » et après « (typographie française) */
+const frTypo = s => LANG === "fr" ? s.replace(/ ([?!:;»%])/g, "\u202F$1").replace(/« /g, "«\u202F") : s;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const announce = msg => { $live.textContent = ""; setTimeout(() => { $live.textContent = msg; }, 30); };
+const fmtInt = n => new Intl.NumberFormat(LANG).format(n);
+const fmt1 = n => new Intl.NumberFormat(LANG, { maximumFractionDigits: 1 }).format(n);
+
+/* Loi normale : fonction de répartition via erf (Abramowitz & Stegun 7.1.26) */
+function erf(x) {
+  const s = Math.sign(x); x = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * x);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return s * y;
+}
+const normCdf = z => 0.5 * (1 + erf(z / Math.SQRT2));
+const normPdf = z => Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI);
+
+/* ---------- formes SVG des matrices ---------- */
+let uid = 0;
+function shapePath(s, cx, cy, size, rot) {
+  const r = size / 2;
+  let d;
+  switch (s) {
+    case "circle": return `<circle cx="${cx}" cy="${cy}" r="${r * 0.92}"/>`;
+    case "square": d = `M${cx - r * .85},${cy - r * .85}h${r * 1.7}v${r * 1.7}h${-r * 1.7}z`; break;
+    case "diamond": d = `M${cx},${cy - r}L${cx + r},${cy}L${cx},${cy + r}L${cx - r},${cy}z`; break;
+    case "triangle": d = `M${cx},${cy - r}L${cx + r * .95},${cy + r * .8}L${cx - r * .95},${cy + r * .8}z`; break;
+    case "arrow": d = `M${cx},${cy - r}L${cx + r * .75},${cy - r * .1}H${cx + r * .3}V${cy + r}H${cx - r * .3}V${cy - r * .1}H${cx - r * .75}z`; break;
+  }
+  return `<path d="${d}" transform="rotate(${rot || 0} ${cx} ${cy})"/>`;
+}
+function figureSVG(spec, label) {
+  const n = spec.n || 1;
+  const pos = {
+    1: [[50, 50]], 2: [[30, 50], [70, 50]], 3: [[50, 28], [28, 70], [72, 70]],
+    4: [[30, 30], [70, 30], [30, 70], [70, 70]], 5: [[27, 27], [73, 27], [50, 50], [27, 73], [73, 73]], 6: [[22, 32], [50, 32], [78, 32], [22, 68], [50, 68], [78, 68]]
+  }[n];
+  const size = n === 1 ? 62 : n === 2 ? 34 : n <= 4 ? 30 : 22;
+  const id = "h" + (++uid);
+  let fill;
+  if (spec.f === "half") fill = `url(#${id})`;
+  else fill = spec.f === "solid" ? "var(--ink)" : "none";
+  const defs = spec.f === "half" ? `<defs><pattern id="${id}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.2" height="5" fill="var(--ink)"/></pattern></defs>` : "";
+  const shapes = pos.map(([x, y]) => shapePath(spec.s, x, y, size, spec.r)).join("");
+  return `<svg viewBox="0 0 100 100" role="img" aria-label="${esc(label || describeFig(spec))}">${defs}<g class="shape" fill="${fill}" stroke-width="${n > 3 ? 2 : 2.4}">${shapes}</g></svg>`;
+}
+function describeFig(spec) {
+  const names = { circle: ["cercle", "cercles"], square: ["carré", "carrés"], triangle: ["triangle", "triangles"], diamond: ["losange", "losanges"], arrow: ["flèche", "flèches"] }[spec.s];
+  const fills = { solid: spec.n > 1 ? "pleins" : "plein", empty: spec.n > 1 ? "vides" : "vide", half: "hachuré" + (spec.n > 1 ? "s" : "") };
+  let txt = `${spec.n} ${names[spec.n > 1 ? 1 : 0]} ${fills[spec.f]}`;
+  if (spec.s === "arrow" || (spec.s === "triangle" && spec.r)) {
+    const dir = { 0: "vers le haut", 45: "vers le haut à droite", 90: "vers la droite", 135: "vers le bas à droite", 180: "vers le bas", 225: "vers le bas à gauche", 270: "vers la gauche", 315: "vers le haut à gauche" }[((spec.r || 0) % 360 + 360) % 360];
+    txt += `, pointe ${dir}`;
+  }
+  return txt;
+}
+const GEM_POINTS = (cx, cy, R) => [0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
+function gemSVG(cls) {
+  const P = GEM_POINTS(100, 104, 92);
+  const tones = ["var(--primary)", "var(--accent)", "var(--surface-2)", "var(--primary-tint)", "var(--ink)"];
+  const facets = P.map((p, i) => { const q = P[(i + 1) % 5]; return `<polygon class="f" points="100,104 ${p.join(",")} ${q.join(",")}" fill="${tones[i]}" />`; }).join("");
+  return `<svg class="gem ${cls || ""}" viewBox="0 0 200 200" aria-hidden="true">${facets}<polygon points="${P.map(p => p.join(",")).join(" ")}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>${P.map(p => `<line x1="100" y1="104" x2="${p[0]}" y2="${p[1]}" stroke="var(--ink)" stroke-width="2"/>`).join("")}</svg>`;
+}
+
+/* ---------- état ---------- */
+let S;
+function freshState() {
+  // Ordre des affirmations : on alterne les traits et les facettes pour éviter les blocs.
+  const byTrait = Object.fromEntries(TRAITS.map(t => [t, []]));
+  C.big5Items.forEach((it, idx) => byTrait[it[0]].push(idx));
+  const order = [];
+  for (let r = 0; r < 20; r++) for (const t of TRAITS) {
+    const list = byTrait[t]; // 4 facettes × 5 items, rangés par facette
+    const facet = r % 4, k = Math.floor(r / 4);
+    order.push(list[facet * 5 + k]);
+  }
+  return {
+    started: false,
+    logic: C.logic.map(it => ({ order: shuffle(it.options.map((_, i) => i)), choice: null, time: null, correct: false, timedOut: false })),
+    big5Order: order,
+    big5: new Array(C.big5Items.length).fill(null),
+    type: new Array(C.typeQuestions.length).fill(null),
+    results: null
+  };
+}
+
+/* Plan du parcours : une liste d'étapes parcourues dans l'ordre. */
+function buildPlan() {
+  const plan = [{ k: "home" }];
+  C.logic.forEach((_, i) => {
+    plan.push({ k: "logic", i });
+    if (i === 14) plan.push({ k: "pause", msg: T.pauseMid, fact: 0 });
+  });
+  plan.push({ k: "pause", msg: T.pauseAfterLogic, fact: 1, big: true });
+  let f = 2;
+  S.big5Order.forEach((_, i) => {
+    plan.push({ k: "big5", i });
+    const done = i + 1;
+    if (done % BIG5_PAUSE_EVERY === 0 && done < S.big5Order.length) plan.push({ k: "pause", msg: T.pauseBig5(done, S.big5Order.length), fact: f++ % C.facts.length });
+  });
+  plan.push({ k: "pause", msg: T.pauseBeforeType, fact: 7 });
+  C.typeQuestions.forEach((_, i) => plan.push({ k: "type", i }));
+  plan.push({ k: "computing" }, { k: "report" });
+  return plan;
+}
+let PLAN = [];
+let step = 0;
+let timerId = null;
+
+function go(n) {
+  stopTimer();
+  step = clamp(n, 0, PLAN.length - 1);
+  render();
+}
+const next = () => go(step + 1);
+
+/* ---------- barre de progression ---------- */
+function setProgress(sectionIdx, i, n) {
+  const pr = document.getElementById("progress");
+  if (sectionIdx < 0) { pr.hidden = true; return; }
+  pr.hidden = false;
+  const fills = [0, 0, 0];
+  for (let s = 0; s < 3; s++) fills[s] = s < sectionIdx ? 100 : s > sectionIdx ? 0 : Math.round((i - 1) / n * 100);
+  if (sectionIdx === 3) fills.fill(100);
+  fills.forEach((v, s) => { document.getElementById("seg" + s).style.width = v + "%"; });
+  const answered = (sectionIdx >= 1 ? 30 : 0) + (sectionIdx >= 2 ? 100 : 0) + (sectionIdx < 3 ? i - 1 : 16);
+  document.getElementById("progText").textContent = sectionIdx < 3 ? T.sections[sectionIdx] : T.sections.join(" · ");
+  document.getElementById("progPct").textContent = Math.round(answered / 146 * 100) + " %";
+}
+
+/* ---------- rendu ---------- */
+let renderedAt = 0;
+const tooSoon = () => performance.now() - renderedAt < 300;
+function render() {
+  renderedAt = performance.now();
+  const st = PLAN[step];
+  $app.innerHTML = "";
+  window.scrollTo(0, 0);
+  ({ home: renderHome, logic: renderLogic, pause: renderPause, big5: renderBig5, type: renderType, computing: renderComputing, report: renderReport })[st.k](st);
+}
+function focusFirst(sel) {
+  const el = $app.querySelector(sel);
+  if (el) { el.setAttribute("tabindex", "-1"); el.focus({ preventScroll: true }); }
+}
+
+/* Accueil */
+function renderHome() {
+  setProgress(-1);
+  const parts = h("ol", { class: "parts" }, T.homeParts.map(([a, b, c]) => h("li", null, h("span", null, h("b", null, a), " — ", b), h("span", { class: "muted small num" }, c))));
+  $app.append(h("section", { class: "home" },
+    h("div", null,
+      h("h1", null, T.homeTitle),
+      h("p", { class: "lede" }, T.homeLede),
+      parts,
+      h("p", { class: "small" }, T.homeDuration),
+      h("p", { class: "notice" }, h("b", null, T.homeNotice)),
+      h("p", { class: "small muted" }, T.homePrivacy),
+      h("div", { class: "btn-row" }, h("button", { class: "btn btn-primary", type: "button", onclick: () => { S.started = true; next(); } }, T.start))
+    ),
+    h("div", { class: "home-gem", html: gemSVG() })
+  ));
+  focusFirst("h1");
+}
+
+/* Logique */
+function renderLogic(st) {
+  const it = C.logic[st.i], ans = S.logic[st.i];
+  setProgress(0, st.i + 1, C.logic.length);
+  const card = h("div", { class: "qcard" });
+  card.append(h("div", { class: "qmeta" }, h("span", null, T.catNames[it.type]), h("span", { class: "num" }, `${st.i + 1} / ${C.logic.length}`)));
+  const timer = h("div", { class: "timer", id: "timer" },
+    h("div", { class: "timer-track", "aria-hidden": "true" }, h("i", { id: "timerBar" })),
+    h("div", { class: "timer-text" }, h("span", null, T.timeLimit), h("b", { class: "num", id: "timerText", "aria-live": "off" }, T.timeLeft(LOGIC_LIMIT))));
+  card.append(timer);
+  let prompt = it.q || (it.type === "matrix" ? T.matrixPrompt : T.seqPrompt);
+  card.append(h("p", { class: "qtext", id: "qtext" }, prompt));
+  if (it.type === "matrix") {
+    const m = h("div", { class: "matrix", role: "img", "aria-label": "Grille de 3 × 3 : " + it.cells.map((c, k) => `case ${k + 1}, ${describeFig(c)}`).join(" ; ") + " ; case 9 : à trouver." });
+    it.cells.forEach(c => m.append(h("div", { class: "cell", html: figureSVG(c, "") })));
+    m.append(h("div", { class: "cell q", "aria-hidden": "true" }, "?"));
+    card.append(m);
+  }
+  if (it.type === "sequence") card.append(h("div", { class: "seq", "aria-label": it.seq.replace(/·/g, ",").replace("?", "point d'interrogation") }, it.seq));
+  const isFig = it.type === "matrix";
+  const opts = h("div", { class: "options" + (isFig ? " three" : (it.options.length === 4 && it.options.every(o => String(o).length < 14) ? " two" : "")), role: "radiogroup", "aria-labelledby": "qtext" });
+  const valBtn = h("button", { class: "btn btn-primary", type: "button", disabled: true, onclick: () => submitLogic(st.i) }, T.validate);
+  ans.order.forEach((oi, pos) => {
+    const o = it.options[oi];
+    const b = h("button", { class: "opt" + (isFig ? " fig" : ""), type: "button", role: "radio", "aria-checked": "false", "data-oi": oi },
+      h("span", { class: "key", "aria-hidden": "true" }, String.fromCharCode(65 + pos)));
+    if (isFig) b.insertAdjacentHTML("beforeend", figureSVG(o));
+    else b.append(h("span", null, o));
+    b.addEventListener("click", () => {
+      ans.choice = oi;
+      opts.querySelectorAll(".opt").forEach(x => x.setAttribute("aria-checked", x === b ? "true" : "false"));
+      valBtn.disabled = false;
+    });
+    opts.append(b);
+  });
+  card.append(opts);
+  card.append(h("div", { class: "nav-row sticky-valid" }, h("span", { class: "small muted" }, ""), valBtn));
+  $app.append(h("div", { class: "wrap" }, card));
+  ans.choice = null;
+  startTimer(st.i);
+  focusFirst("#qtext");
+  announce(`Énigme ${st.i + 1} sur ${C.logic.length}. ${prompt}`);
+}
+function startTimer(i) {
+  const t0 = performance.now();
+  S.logic[i]._t0 = t0;
+  let warned = false;
+  const tick = () => {
+    const el = (performance.now() - t0) / 1000;
+    const left = Math.max(0, Math.ceil(LOGIC_LIMIT - el));
+    const bar = document.getElementById("timerBar"), txt = document.getElementById("timerText"), box = document.getElementById("timer");
+    if (!bar) return;
+    bar.style.transform = `scaleX(${Math.max(0, 1 - el / LOGIC_LIMIT)})`;
+    if (left <= 10) {
+      box.classList.add("warn"); txt.textContent = T.timeLeftWarn(left);
+      if (!warned) { warned = true; announce(T.timeLeftWarn(10)); }
+    } else txt.textContent = T.timeLeft(left);
+    if (el >= LOGIC_LIMIT) timeoutLogic(i);
+  };
+  tick();
+  timerId = setInterval(tick, 250);
+}
+function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+function submitLogic(i) {
+  const a = S.logic[i];
+  if (a.choice == null) return;
+  stopTimer();
+  a.time = Math.min(LOGIC_LIMIT, (performance.now() - a._t0) / 1000);
+  a.correct = a.choice === C.logic[i].answer;
+  a.timedOut = false;
+  next();
+}
+function timeoutLogic(i) {
+  stopTimer();
+  const a = S.logic[i];
+  a.time = LOGIC_LIMIT; a.timedOut = true; a.correct = false; a.choice = null;
+  const row = $app.querySelector(".nav-row span");
+  if (row) { row.className = "timeout"; row.textContent = T.timeout; }
+  $app.querySelectorAll(".opt,.btn").forEach(b => b.disabled = true);
+  announce(T.timeout);
+  setTimeout(() => { if (PLAN[step].k === "logic" && PLAN[step].i === i) next(); }, 1400);
+}
+
+/* Pause */
+function renderPause(st) {
+  const prev = PLAN[step - 1];
+  if (prev.k === "logic") setProgress(prev.i === 29 ? 1 : 0, prev.i === 29 ? 1 : prev.i + 2, prev.i === 29 ? 100 : 30);
+  else if (prev.k === "big5") setProgress(prev.i === 99 ? 2 : 1, prev.i === 99 ? 1 : prev.i + 2, prev.i === 99 ? 16 : 100);
+  $app.append(h("section", { class: "wrap pause" },
+    h("div", { html: gemSVG("breath") }),
+    h("h1", null, T.pauseTitle),
+    h("p", { class: "lede" }, st.msg),
+    h("div", { class: "fact" }, h("h2", null, T.didYouKnow), h("p", null, C.facts[st.fact % C.facts.length])),
+    h("button", { class: "btn btn-primary", type: "button", onclick: next }, T.cont)
+  ));
+  focusFirst("h1");
+}
+
+/* Big Five */
+function renderBig5(st) {
+  const idx = S.big5Order[st.i], item = C.big5Items[idx];
+  setProgress(1, st.i + 1, S.big5Order.length);
+  const card = h("div", { class: "qcard" });
+  card.append(h("div", { class: "qmeta" }, h("span", null, T.sections[1]), h("span", { class: "num" }, `${st.i + 1} / ${S.big5Order.length}`)));
+  if (st.i === 0) card.append(h("p", { class: "small muted" }, T.big5Intro));
+  card.append(h("p", { class: "qtext", id: "qtext" }, item[3]));
+  const group = h("div", { class: "likert", role: "radiogroup", "aria-labelledby": "qtext" });
+  T.likert.forEach((label, k) => {
+    const v = k + 1;
+    const b = h("button", { class: "opt", type: "button", role: "radio", "aria-checked": String(S.big5[idx] === v) },
+      h("span", { class: "key", "aria-hidden": "true" }, String(v)), h("span", null, label));
+    b.addEventListener("click", () => {
+      if (tooSoon()) return;
+      S.big5[idx] = v;
+      group.querySelectorAll(".opt").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+      setTimeout(next, 160);
+    });
+    group.append(b);
+  });
+  card.append(group);
+  const prevStep = findPrev("big5");
+  card.append(h("div", { class: "nav-row" },
+    prevStep != null ? h("button", { class: "btn btn-quiet", type: "button", onclick: () => go(prevStep) }, "← " + T.prev) : h("span"),
+    h("span", { class: "xs muted hide-touch" }, T.keyHint)));
+  $app.append(h("div", { class: "wrap" }, card));
+  focusFirst("#qtext");
+}
+function findPrev(kind) {
+  for (let j = step - 1; j >= 0; j--) { if (PLAN[j].k === kind) return j; if (PLAN[j].k !== "pause") return null; }
+  return null;
+}
+
+/* Type à 4 lettres */
+function renderType(st) {
+  const q = C.typeQuestions[st.i];
+  setProgress(2, st.i + 1, C.typeQuestions.length);
+  const card = h("div", { class: "qcard" });
+  card.append(h("div", { class: "qmeta" }, h("span", null, T.sections[2]), h("span", { class: "num" }, `${st.i + 1} / ${C.typeQuestions.length}`)));
+  if (st.i === 0) card.append(h("p", { class: "small muted" }, T.typeIntro));
+  card.append(h("p", { class: "qtext", id: "qtext" }, q.q));
+  const group = h("div", { class: "options", role: "radiogroup", "aria-labelledby": "qtext" });
+  [["a", q.a], ["b", q.b]].forEach(([k, label], n) => {
+    const b = h("button", { class: "opt", type: "button", role: "radio", "aria-checked": String(S.type[st.i] === k) },
+      h("span", { class: "key", "aria-hidden": "true" }, String(n + 1)), h("span", null, label));
+    b.addEventListener("click", () => {
+      if (tooSoon()) return;
+      S.type[st.i] = k;
+      group.querySelectorAll(".opt").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+      setTimeout(next, 160);
+    });
+    group.append(b);
+  });
+  card.append(group);
+  const prevStep = findPrev("type");
+  card.append(h("div", { class: "nav-row" }, prevStep != null ? h("button", { class: "btn btn-quiet", type: "button", onclick: () => go(prevStep) }, "← " + T.prev) : h("span")));
+  $app.append(h("div", { class: "wrap" }, card));
+  focusFirst("#qtext");
+}
+
+/* Calcul */
+function renderComputing() {
+  setProgress(3);
+  S.results = computeResults();
+  $app.append(h("section", { class: "wrap computing" }, h("div", { html: gemSVG() }), h("p", { class: "lede", role: "status" }, T.computing)));
+  setTimeout(() => { if (PLAN[step].k === "computing") next(); }, 1400);
+}
+
+/* ---------- scoring ---------- */
+function computeResults() {
+  // Logique
+  const raw = S.logic.filter(a => a.correct).length;
+  const answered = S.logic.filter(a => !a.timedOut);
+  const avgTime = S.logic.reduce((s, a) => s + (a.time || 0), 0) / S.logic.length;
+  const timeouts = S.logic.filter(a => a.timedOut).length;
+  const K = IQ_CALIBRATION;
+  const iq = Math.round(clamp(K.mean + K.sd * (raw - K.rawMean) / K.rawSd, K.min, K.max));
+  const p = normCdf((iq - K.mean) / K.sd);
+  const byType = {};
+  C.logic.forEach((it, i) => { byType[it.type] = byType[it.type] || [0, 0]; byType[it.type][1]++; if (S.logic[i].correct) byType[it.type][0]++; });
+
+  // Big Five : moyenne des items (items inversés : 6 - réponse), puis 0-100.
+  const facetVals = {}, traitVals = Object.fromEntries(TRAITS.map(t => [t, []]));
+  C.big5Items.forEach(([t, f, dir], i) => {
+    const v = S.big5[i]; if (v == null) return;
+    const s = dir === 1 ? v : 6 - v;
+    (facetVals[f] = facetVals[f] || []).push(s); traitVals[t].push(s);
+  });
+  const pomp = arr => arr.length ? Math.round((arr.reduce((a, b) => a + b, 0) / arr.length - 1) / 4 * 100) : 50;
+  const traits = Object.fromEntries(TRAITS.map(t => [t, pomp(traitVals[t])]));
+  const facets = Object.fromEntries(Object.keys(C.facets).map(f => [f, pomp(facetVals[f] || [])]));
+
+  // Type : majorité sur 4 questions ; en cas d'égalité, le trait Big Five proche tranche.
+  const count = { EI: 0, SN: 0, TF: 0, JP: 0 };
+  C.typeQuestions.forEach((q, i) => { if (S.type[i] === "a") count[q.axis]++; });
+  const tie = { EI: traits.E >= 50 ? "E" : "I", SN: traits.O >= 50 ? "N" : "S", TF: traits.A >= 50 ? "F" : "T", JP: traits.C >= 50 ? "J" : "P" };
+  const letters = ["EI", "SN", "TF", "JP"].map(ax => count[ax] > 2 ? ax[0] : count[ax] < 2 ? ax[1] : tie[ax]);
+  return { raw, iq, p, avgTime, timeouts, answered: answered.length, byType, traits, facets, type: letters.join(""), letters, date: new Date() };
+}
+const levelOf = v => v < 40 ? 0 : v <= 60 ? 1 : 2;
+const pctText = p => { const v = p * 100; return v < 1 ? "< 1" : v > 99 ? "> 99" : String(Math.round(v)); };
+const pctOrdinal = p => { const v = p * 100; return v < 1 ? "moins de 1" : v > 99 ? "plus de 99" : Math.round(v) + "e"; };
+
+/* ---------- radar SVG ---------- */
+function radarGeom(size, pad) {
+  const cx = size / 2, cy = size / 2 + 6, R = size / 2 - pad;
+  const pt = (k, v) => { const a = -Math.PI / 2 + k * 2 * Math.PI / 5; return [cx + R * v / 100 * Math.cos(a), cy + R * v / 100 * Math.sin(a)]; };
+  return { cx, cy, R, pt };
+}
+function radarSVG(traits, opts = {}) {
+  const size = 400, pad = opts.mini ? 20 : 78;
+  const { cx, cy, R, pt } = radarGeom(size, pad);
+  const ring = v => TRAITS.map((_, k) => pt(k, v).map(n => n.toFixed(1)).join(",")).join(" ");
+  let g = "";
+  [25, 75, 100].forEach(v => g += `<polygon class="grid" points="${ring(v)}"/>`);
+  g += `<polygon class="mid" points="${ring(50)}"/>`;
+  TRAITS.forEach((_, k) => { const [x, y] = pt(k, 100); g += `<line class="axis" x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; });
+  const poly = TRAITS.map((t, k) => pt(k, Math.max(3, traits[t])).map(n => n.toFixed(1)).join(",")).join(" ");
+  g += `<polygon class="area" points="${poly}"/>`;
+  TRAITS.forEach((t, k) => {
+    const [x, y] = pt(k, Math.max(3, traits[t]));
+    if (!opts.mini) g += `<circle class="hit" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="18" tabindex="0" data-k="${k}" role="img" aria-label="${esc(C.traits[t].name)} : ${traits[t]} sur 100"/>`;
+    g += `<circle class="pt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${opts.mini ? 4 : 5}"/>`;
+  });
+  if (!opts.mini) {
+    TRAITS.forEach((t, k) => {
+      const [x, y] = pt(k, 118);
+      const anchor = Math.abs(x - cx) < 8 ? "middle" : x > cx ? "start" : "end";
+      const dy = y < cy - R * 0.9 ? -12 : y > cy + R * 0.5 ? 10 : 0;
+      const words = C.traits[t].name.split(" ");
+      const lines = words.length > 1 && C.traits[t].name.length > 14 ? [words[0], words.slice(1).join(" ")] : [C.traits[t].name];
+      lines.forEach((ln, j) => { g += `<text class="lbl" x="${x.toFixed(1)}" y="${(y + dy + j * 20).toFixed(1)}" text-anchor="${anchor}">${esc(ln)}</text>`; });
+      g += `<text class="val" x="${x.toFixed(1)}" y="${(y + dy + 21 + (lines.length - 1) * 20).toFixed(1)}" text-anchor="${anchor}">${traits[t]} / 100</text>`;
+    });
+    g += `<text class="tick" x="${cx + 4}" y="${(pt(0, 50)[1] - 3).toFixed(1)}">50</text>`;
+  }
+  const label = `Graphique radar. ` + TRAITS.map(t => `${C.traits[t].name} ${traits[t]} sur 100`).join(", ");
+  const vb = opts.mini ? `0 0 ${size} ${size + 12}` : `-92 0 ${size + 184} ${size + 12}`;
+  return `<svg class="radar${opts.mini ? " mini" : ""}" viewBox="${vb}" role="img" aria-label="${esc(label)}">${g}</svg>`;
+}
+function wireRadarTips(wrap, traits) {
+  const tip = h("div", { class: "tip", "aria-hidden": "true" });
+  wrap.append(tip);
+  const svg = wrap.querySelector("svg");
+  const show = e => {
+    const c = e.target; if (!c.classList || !c.classList.contains("hit")) return;
+    const t = TRAITS[+c.dataset.k];
+    const box = svg.getBoundingClientRect(), wb = wrap.getBoundingClientRect();
+    const sx = box.width / 584, sy = box.height / 412;
+    tip.textContent = `${C.traits[t].name} : ${traits[t]} / 100 (${T.levels[levelOf(traits[t])]})`;
+    tip.style.left = (box.left - wb.left + (c.cx.baseVal.value + 92) * sx) + "px";
+    tip.style.top = (box.top - wb.top + c.cy.baseVal.value * sy) + "px";
+    tip.classList.add("on");
+  };
+  const hide = () => tip.classList.remove("on");
+  svg.addEventListener("pointerover", show); svg.addEventListener("pointerout", hide);
+  svg.addEventListener("focusin", show); svg.addEventListener("focusout", hide);
+}
+function bellSVG(iq, p) {
+  const W = 560, H = 150, x0 = 20, x1 = W - 20, base = H - 30;
+  const xs = v => x0 + (v - 40) / 120 * (x1 - x0);
+  let d = "";
+  for (let v = 40; v <= 160; v += 2) { const y = base - normPdf((v - 100) / 15) / normPdf(0) * (base - 14); d += (v === 40 ? "M" : "L") + xs(v).toFixed(1) + "," + y.toFixed(1); }
+  let area = "";
+  for (let v = 40; v <= iq; v += 1) { const y = base - normPdf((v - 100) / 15) / normPdf(0) * (base - 14); area += (v === 40 ? `M${xs(40)},${base}L` : "L") + xs(v).toFixed(1) + "," + y.toFixed(1); }
+  area += `L${xs(iq).toFixed(1)},${base}Z`;
+  const ticks = [55, 70, 85, 100, 115, 130, 145].map(v => `<line x1="${xs(v)}" x2="${xs(v)}" y1="${base}" y2="${base + 5}" stroke="var(--line)"/><text x="${xs(v)}" y="${base + 20}" text-anchor="middle" font-size="12" fill="var(--ink-2)">${v}</text>`).join("");
+  const mx = xs(iq);
+  return `<svg class="bell" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T.bellAlt(iq, pctText(p)))}">
+    <path d="${area}" fill="var(--series-fill)"/>
+    <path d="${d}" fill="none" stroke="var(--series-1)" stroke-width="2"/>
+    <line x1="${x0}" x2="${x1}" y1="${base}" y2="${base}" stroke="var(--line)"/>
+    ${ticks}
+    <line x1="${mx}" x2="${mx}" y1="8" y2="${base}" stroke="var(--ink)" stroke-width="2"/>
+    <text x="${mx > W - 110 ? mx - 6 : mx + 6}" y="20" text-anchor="${mx > W - 110 ? "end" : "start"}" font-size="13" font-weight="600" fill="var(--ink)">Vous : ${iq}</text>
+  </svg>`;
+}
+
+/* ---------- rapport ---------- */
+function renderReport() {
+  setProgress(3);
+  const R = S.results;
+  const prof = C.profiles[R.type];
+  const dateStr = R.date.toLocaleDateString(LANG, { day: "numeric", month: "long", year: "numeric" });
+  const wrap = h("article", { class: "wrap-wide report" });
+
+  // En-tête + actions
+  wrap.append(h("header", { class: "r-section" },
+    h("h1", null, T.reportTitle),
+    h("p", { class: "muted" }, T.reportDate(dateStr)),
+    h("div", { class: "btn-row no-print" },
+      h("button", { class: "btn btn-primary", type: "button", onclick: downloadReport }, dlIcon(), T.download),
+      h("button", { class: "btn btn-secondary", type: "button", onclick: downloadCard }, T.downloadCard),
+      h("button", { class: "btn btn-quiet", type: "button", onclick: () => window.print() }, T.print))
+  ));
+
+  // Logique
+  const typeRows = Object.entries(R.byType).map(([k, [ok, n]]) => [T.catNames[k], `${ok} / ${n}`]);
+  wrap.append(h("section", { class: "r-section", "aria-labelledby": "s-logic" },
+    h("h2", { id: "s-logic" }, T.secLogic),
+    h("div", { class: "grid2" },
+      h("div", { class: "panel" },
+        h("p", { class: "small muted", style: "margin-bottom:4px" }, T.iqLabel),
+        h("div", { class: "iq-big num" }, R.iq),
+        h("p", { class: "small", style: "margin-top:8px" }, h("b", null, T.iqPercentile(pctOrdinal(R.p)))),
+        h("div", { html: bellSVG(R.iq, R.p) }),
+        h("p", { class: "xs muted", style: "margin-top:8px" }, T.iqPercentileExplain(pctText(R.p)))),
+      h("div", null,
+        h("dl", { class: "kv" },
+          h("dt", null, T.iqRaw), h("dd", { class: "num" }, `${R.raw} / ${C.logic.length}`),
+          h("dt", null, T.iqTime), h("dd", { class: "num" }, T.seconds(fmt1(R.avgTime))),
+          h("dt", null, T.iqTimeouts), h("dd", { class: "num" }, String(R.timeouts)),
+          ...typeRows.flatMap(([a, b]) => [h("dt", null, a), h("dd", { class: "num" }, b)])),
+        h("p", { class: "small muted" }, T.iqTimeNote),
+        h("p", { class: "small muted" }, T.iqCalibNote)))
+  ));
+
+  // Big Five
+  const radarWrap = h("div", { class: "radar-wrap", html: radarSVG(R.traits) });
+  const table = h("details", { class: "table" }, h("summary", null, T.tableShow),
+    h("table", null, h("thead", null, h("tr", null, h("th", { scope: "col" }, T.tableTrait), h("th", { scope: "col", class: "n" }, T.tableScore), h("th", { scope: "col" }, T.tableLevel))),
+      h("tbody", null, TRAITS.map(t => h("tr", null, h("th", { scope: "row" }, C.traits[t].name), h("td", { class: "n" }, R.traits[t]), h("td", null, T.levels[levelOf(R.traits[t])]))))));
+  const sec = h("section", { class: "r-section", "aria-labelledby": "s-big5" },
+    h("h2", { id: "s-big5" }, T.secBig5),
+    h("div", { class: "grid2" },
+      h("figure", { style: "margin:0" }, radarWrap, h("figcaption", { class: "xs muted", style: "text-align:center;margin-top:8px" }, T.radarMid)),
+      h("div", null, h("p", { class: "small" }, T.big5Scale), table)));
+  TRAITS.forEach(t => {
+    const v = R.traits[t], tr = C.traits[t];
+    const facets = Object.entries(C.facets).filter(([, f]) => f.t === t).map(([k, f]) => {
+      const fv = R.facets[k];
+      return h("div", { class: "facet" },
+        h("h4", null, h("span", null, f.name), h("span", { class: "num" }, `${fv} / 100`)),
+        h("div", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(2, fv)}%` })),
+        h("p", null, [f.low, f.mid, f.high][levelOf(fv)]));
+    });
+    sec.append(h("div", { class: "trait" },
+      h("div", { class: "trait-head" }, h("h3", null, tr.name), h("span", null, h("span", { class: "score-chip num" }, `${v} / 100`), " ", h("span", { class: "level" }, T.levels[levelOf(v)]))),
+      h("div", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(2, v)}%` })),
+      h("p", { class: "small muted" }, tr.def),
+      h("p", null, [tr.low, tr.mid, tr.high][levelOf(v)]),
+      h("h4", { class: "visually-hidden" }, T.facetsTitle + " — " + tr.name),
+      h("div", { class: "facets" }, facets)));
+  });
+  wrap.append(sec);
+
+  // Type à 4 lettres
+  wrap.append(h("section", { class: "r-section", "aria-labelledby": "s-type" },
+    h("h2", { id: "s-type" }, T.secType),
+    h("div", { class: "grid2" },
+      h("div", null,
+        h("div", { class: "type-letters", "aria-label": R.type.split("").join(" ") }, R.type),
+        h("p", { class: "lede", style: "font-size:var(--fs-lg);font-weight:600;margin-top:8px" }, prof.nick),
+        h("div", { class: "axes" }, R.letters.map((l, k) => h("div", null, h("b", null, l), h("span", null, C.axes[["EI", "SN", "TF", "JP"][k]][l]))))),
+      h("div", null,
+        h("p", null, prof.desc),
+        h("p", null, h("b", null, T.strengths + " : "), prof.strengths),
+        h("p", null, h("b", null, T.watch + " : "), prof.watch),
+        h("p", null, h("b", null, T.appLabel + " : "), prof.app),
+        h("p", { class: "small muted" }, T.typeNote)))
+  ));
+
+  // Comparaisons
+  wrap.append(h("section", { class: "r-section", "aria-labelledby": "s-cmp" },
+    h("h2", { id: "s-cmp" }, T.secCompare),
+    h("ul", { class: "compare" }, C.compare.map(c => { const r = c.make(R.p); return h("li", null, h("h3", { class: "small", style: "font-family:var(--font-body)" }, c.title), h("span", { class: "big num" }, r.big), h("p", null, r.text)); })),
+    h("p", { class: "xs muted", style: "margin-top:12px" }, T.compareNote)
+  ));
+
+  // Carte à partager
+  const card = h("div", { class: "share-card", id: "shareCard" },
+    h("div", { class: "top" }, h("span", { class: "small muted" }, T.cardTagline), h("span", { class: "small", style: "font-weight:700;font-family:var(--font-display)" }, T.brand)),
+    h("div", { class: "mini", html: radarSVG(R.traits, { mini: true }) }),
+    h("div", null, h("div", { class: "type" }, R.type), h("div", { class: "nick" }, prof.nick)),
+    h("ul", null,
+      TRAITS.map(t => h("li", null, h("span", null, C.traits[t].name), h("b", { class: "num" }, R.traits[t]))),
+      h("li", null, h("span", null, T.cardIq), h("b", { class: "num" }, `${R.iq} · ${pctOrdinal(R.p)} perc.`))),
+    h("p", { class: "xs muted", style: "margin:0" }, T.cardFooter));
+  wrap.append(h("section", { class: "r-section", "aria-labelledby": "s-share" },
+    h("h2", { id: "s-share" }, T.secShare),
+    h("div", { class: "grid2" }, card, h("div", null, h("p", { class: "small" }, T.shareNote),
+      h("button", { class: "btn btn-secondary no-print", type: "button", onclick: downloadCard }, dlIcon(), T.downloadCard)))
+  ));
+
+  // Mention finale
+  wrap.append(h("section", { class: "r-section" },
+    h("p", { class: "disclaimer" }, h("b", null, T.disclaimer)),
+    h("div", { class: "btn-row no-print", style: "margin-top:24px" },
+      h("button", { class: "btn btn-primary", type: "button", onclick: downloadReport }, dlIcon(), T.download),
+      h("button", { class: "btn btn-quiet", type: "button", onclick: () => { if (confirm(T.restartConfirm)) { S = freshState(); PLAN = buildPlan(); go(0); } } }, T.restart))
+  ));
+
+  $app.append(wrap);
+  wireRadarTips(radarWrap, R.traits);
+  focusFirst("h1");
+  announce(T.reportTitle);
+}
+function dlIcon() {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true");
+  s.innerHTML = '<path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+  return s;
+}
+
+/* =====================================================================
+   EXPORT PNG — dessiné dans un <canvas>, rien n'est envoyé.
+   ===================================================================== */
+function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function palette() {
+  // Les images exportées utilisent toujours le thème clair, plus lisible à l'impression.
+  return { paper: "#F3F5FA", surface: "#FFFFFF", s2: "#E7EBF4", ink: "#141A3A", ink2: "#4A5274", hair: "#D5DAE8", line: "#8A93B5", primary: "#3442D9", fill: "rgba(52,66,217,.18)", accent: "#FFC83D" };
+}
+const FONT_D = 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif';
+const FONT_B = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+function wrapText(ctx, text, x, y, maxW, lh, draw = true) {
+  const words = frTypo(String(text)).split(/ +/); let line = "", yy = y;
+  for (const w of words) {
+    const test = line ? line + " " + w : w;
+    if (ctx.measureText(test).width > maxW && line) { if (draw) ctx.fillText(line, x, yy); line = w; yy += lh; }
+    else line = test;
+  }
+  if (line) { if (draw) ctx.fillText(line, x, yy); yy += lh; }
+  return yy;
+}
+function drawRadar(ctx, traits, cx, cy, R, P, labels) {
+  const pt = (k, v) => { const a = -Math.PI / 2 + k * 2 * Math.PI / 5; return [cx + R * v / 100 * Math.cos(a), cy + R * v / 100 * Math.sin(a)]; };
+  ctx.lineWidth = 2; ctx.strokeStyle = P.hair;
+  [25, 75, 100].forEach(v => { ctx.beginPath(); TRAITS.forEach((_, k) => { const [x, y] = pt(k, v); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.stroke(); });
+  ctx.setLineDash([6, 8]); ctx.strokeStyle = P.line; ctx.beginPath(); TRAITS.forEach((_, k) => { const [x, y] = pt(k, 50); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = P.hair; TRAITS.forEach((_, k) => { const [x, y] = pt(k, 100); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y); ctx.stroke(); });
+  ctx.beginPath(); TRAITS.forEach((t, k) => { const [x, y] = pt(k, Math.max(3, traits[t])); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath();
+  ctx.fillStyle = P.fill; ctx.fill(); ctx.strokeStyle = P.primary; ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.stroke();
+  TRAITS.forEach((t, k) => { const [x, y] = pt(k, Math.max(3, traits[t])); ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fillStyle = P.surface; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 7); ctx.fillStyle = P.primary; ctx.fill(); });
+  if (labels) TRAITS.forEach((t, k) => {
+    const [x, y] = pt(k, 120);
+    ctx.textAlign = Math.abs(x - cx) < 10 ? "center" : x > cx ? "left" : "right";
+    const dy = y < cy - R ? -10 : y > cy + R * .5 ? 16 : 0;
+    ctx.fillStyle = P.ink; ctx.font = `600 26px ${FONT_B}`; ctx.fillText(C.traits[t].name, x, y + dy);
+    ctx.fillStyle = P.ink2; ctx.font = `400 24px ${FONT_B}`; ctx.fillText(`${traits[t]} / 100`, x, y + dy + 30);
+  });
+  ctx.textAlign = "left";
+}
+function paintReport(ctx, draw) {
+  const P = palette(), R = S.results, prof = C.profiles[R.type];
+  const W = 1240, M = 80, CW = W - 2 * M;
+  let y = 0;
+  const txt = (s, font, color, lh, maxW = CW, x = M) => { ctx.font = font; ctx.fillStyle = color; const asc = Math.round(lh * 0.8); y = wrapText(ctx, s, x, y + asc, maxW, lh, draw) - asc; };
+  const rule = () => { if (draw) { ctx.fillStyle = P.hair; ctx.fillRect(M, y, CW, 2); } y += 44; };
+  if (draw) { ctx.fillStyle = P.paper; ctx.fillRect(0, 0, W, ctx.canvas.height); }
+  ctx.textBaseline = "alphabetic";
+  y = 70;
+  txt(T.brand, `700 30px ${FONT_D}`, P.primary, 40);
+  txt(T.reportTitle, `700 80px ${FONT_D}`, P.ink, 92);
+  txt(T.reportDate(R.date.toLocaleDateString(LANG, { day: "numeric", month: "long", year: "numeric" })), `400 28px ${FONT_B}`, P.ink2, 40);
+  y += 24; rule();
+  // Logique
+  txt(T.secLogic, `700 46px ${FONT_D}`, P.ink, 60);
+  const yTop = y;
+  txt(T.iqLabel, `400 26px ${FONT_B}`, P.ink2, 36, 520);
+  txt(String(R.iq), `700 120px ${FONT_D}`, P.ink, 124, 520);
+  txt(T.iqPercentile(pctOrdinal(R.p)), `600 28px ${FONT_B}`, P.ink, 40, 520);
+  const yLeft = y; y = yTop + 30;
+  const rows = [[T.iqRaw, `${R.raw} / ${C.logic.length}`], [T.iqTime, T.seconds(fmt1(R.avgTime))], [T.iqTimeouts, String(R.timeouts)], ...Object.entries(R.byType).map(([k, [ok, n]]) => [T.catNames[k], `${ok} / ${n}`])];
+  rows.forEach(([a, b]) => { if (draw) { ctx.font = `400 26px ${FONT_B}`; ctx.fillStyle = P.ink2; ctx.fillText(a, M + 600, y); ctx.font = `600 26px ${FONT_B}`; ctx.fillStyle = P.ink; ctx.textAlign = "right"; ctx.fillText(b, W - M, y); ctx.textAlign = "left"; } y += 40; });
+  y = Math.max(y, yLeft) + 10;
+  txt(T.iqPercentileExplain(pctText(R.p)) + " " + T.iqCalibNote + " " + T.iqTimeNote, `400 24px ${FONT_B}`, P.ink2, 34);
+  y += 20; rule();
+  // Big Five
+  txt(T.secBig5, `700 46px ${FONT_D}`, P.ink, 60);
+  y += 80;
+  if (draw) drawRadar(ctx, R.traits, W / 2, y + 260, 230, P, true);
+  y += 580;
+  txt(T.big5Scale + " " + T.radarMid, `400 24px ${FONT_B}`, P.ink2, 34);
+  y += 16;
+  TRAITS.forEach(t => {
+    const v = R.traits[t], tr = C.traits[t];
+    y += 44;
+    if (draw) { ctx.font = `700 34px ${FONT_D}`; ctx.fillStyle = P.ink; ctx.fillText(tr.name, M, y); ctx.textAlign = "right"; ctx.fillText(`${v} / 100 · ${T.levels[levelOf(v)]}`, W - M, y); ctx.textAlign = "left"; }
+    y += 20;
+    if (draw) { ctx.fillStyle = P.s2; roundRect(ctx, M, y, CW, 12, 6); ctx.fillStyle = P.primary; roundRect(ctx, M, y, Math.max(12, CW * v / 100), 12, 6); }
+    y += 50;
+    txt([tr.low, tr.mid, tr.high][levelOf(v)], `400 26px ${FONT_B}`, P.ink, 38);
+    y += 24;
+    const fs = Object.entries(C.facets).filter(([, f]) => f.t === t);
+    fs.forEach(([k, f], i) => {
+      const col = i % 2, x = M + col * (CW / 2 + 10), w = CW / 2 - 30;
+      const yy = y + Math.floor(i / 2) * 64;
+      if (draw) {
+        ctx.font = `600 22px ${FONT_B}`; ctx.fillStyle = P.ink; ctx.fillText(f.name, x, yy + 10);
+        ctx.textAlign = "right"; ctx.fillStyle = P.ink2; ctx.fillText(String(R.facets[k]), x + w, yy + 10); ctx.textAlign = "left";
+        ctx.fillStyle = P.s2; roundRect(ctx, x, yy + 22, w, 8, 4); ctx.fillStyle = P.primary; roundRect(ctx, x, yy + 22, Math.max(8, w * R.facets[k] / 100), 8, 4);
+      }
+    });
+    y += 2 * 64;
+  });
+  rule();
+  // Type
+  txt(T.secType, `700 46px ${FONT_D}`, P.ink, 60);
+  txt(R.type, `700 110px ${FONT_D}`, P.primary, 120);
+  txt(prof.nick, `700 36px ${FONT_D}`, P.ink, 48);
+  y += 8;
+  txt(prof.desc, `400 26px ${FONT_B}`, P.ink, 38);
+  txt(`${T.strengths} : ${prof.strengths}`, `400 26px ${FONT_B}`, P.ink, 38);
+  txt(`${T.watch} : ${prof.watch}`, `400 26px ${FONT_B}`, P.ink, 38);
+  txt(T.typeNote, `400 24px ${FONT_B}`, P.ink2, 34);
+  y += 20; rule();
+  // Comparaisons
+  txt(T.secCompare, `700 46px ${FONT_D}`, P.ink, 60);
+  C.compare.forEach(c => { const r = c.make(R.p); y += 8; txt(`${c.title} — ${r.big}`, `700 30px ${FONT_D}`, P.ink, 42); txt(r.text, `400 26px ${FONT_B}`, P.ink, 38); });
+  txt(T.compareNote, `400 24px ${FONT_B}`, P.ink2, 34);
+  y += 20; rule();
+  // Mention
+  const yb = y;
+  y += 44;
+  txt(T.disclaimer, `600 26px ${FONT_B}`, P.ink, 38, CW - 60, M + 40);
+  if (draw) { ctx.fillStyle = P.accent; ctx.fillRect(M, yb, 8, y - yb); }
+  y += 60;
+  return y;
+}
+function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fill(); }
+function paintCard(ctx) {
+  const P = palette(), R = S.results, prof = C.profiles[R.type];
+  const W = 1080, H = 1350, M = 80;
+  ctx.fillStyle = P.paper; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = P.surface; roundRect(ctx, 40, 40, W - 80, H - 80, 40);
+  ctx.fillStyle = P.ink2; ctx.font = `400 30px ${FONT_B}`; ctx.fillText(T.cardTagline, M + 20, 130);
+  ctx.fillStyle = P.primary; ctx.font = `700 34px ${FONT_D}`; ctx.textAlign = "right"; ctx.fillText(T.brand, W - M - 20, 130); ctx.textAlign = "left";
+  drawRadar(ctx, R.traits, W / 2, 440, 240, P, false);
+  ctx.fillStyle = P.ink; ctx.font = `700 120px ${FONT_D}`; ctx.fillText(R.type, M + 20, 840);
+  ctx.font = `700 40px ${FONT_D}`; ctx.fillText(prof.nick, M + 20, 900);
+  let y = 960;
+  const rows = TRAITS.map(t => [C.traits[t].name, String(R.traits[t])]).concat([[T.cardIq, `${R.iq} · percentile ${pctText(R.p)}`]]);
+  rows.forEach(([a, b]) => {
+    ctx.fillStyle = P.hair; ctx.fillRect(M + 20, y + 14, W - 2 * M - 40, 2);
+    ctx.fillStyle = P.ink; ctx.font = `400 30px ${FONT_B}`; ctx.fillText(a, M + 20, y);
+    ctx.font = `700 30px ${FONT_B}`; ctx.textAlign = "right"; ctx.fillText(b, W - M - 20, y); ctx.textAlign = "left";
+    y += 50;
+  });
+  ctx.fillStyle = P.ink2; ctx.font = `400 26px ${FONT_B}`; ctx.fillText(T.cardFooter, M + 20, H - 72);
+}
+function saveCanvas(canvas, name) {
+  canvas.toBlob(blob => {
+    if (!blob) { toast(T.downloadFail); return; }
+    const url = URL.createObjectURL(blob);
+    const a = h("a", { href: url, download: name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast(T.downloadDone);
+  }, "image/png");
+}
+function downloadReport() {
+  try {
+    const probe = document.createElement("canvas").getContext("2d");
+    probe.canvas.width = 1240; probe.canvas.height = 100;
+    const height = Math.ceil(paintReport(probe, false));
+    const c = document.createElement("canvas"); c.width = 1240; c.height = height;
+    paintReport(c.getContext("2d"), true);
+    saveCanvas(c, T.fileReport);
+  } catch (e) { toast(T.downloadFail); }
+}
+function downloadCard() {
+  try { const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; paintCard(c.getContext("2d")); saveCanvas(c, T.fileCard); }
+  catch (e) { toast(T.downloadFail); }
+}
+function toast(msg) {
+  const old = document.querySelector(".toast"); if (old) old.remove();
+  const t = h("div", { class: "toast", role: "status" }, msg); document.body.append(t);
+  setTimeout(() => t.remove(), 3200);
+}
+
+/* ---------- thème ---------- */
+const themeBtn = document.getElementById("themeBtn");
+const mq = matchMedia("(prefers-color-scheme: dark)");
+function isDark() { const t = document.documentElement.dataset.theme; return t ? t === "dark" : mq.matches; }
+function paintThemeBtn() {
+  const dark = isDark();
+  themeBtn.setAttribute("aria-label", dark ? T.themeToLight : T.themeToDark);
+  themeBtn.title = themeBtn.getAttribute("aria-label");
+  themeBtn.innerHTML = dark
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+}
+themeBtn.addEventListener("click", () => { document.documentElement.dataset.theme = isDark() ? "light" : "dark"; paintThemeBtn(); });
+mq.addEventListener("change", paintThemeBtn);
+
+/* ---------- clavier ---------- */
+document.addEventListener("keydown", e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const st = PLAN[step]; if (!st) return;
+  const n = parseInt(e.key, 10);
+  const opts = [...$app.querySelectorAll(".opt")];
+  if (st.k === "logic") {
+    const k = e.key.toUpperCase().charCodeAt(0) - 65;
+    if (e.key.length === 1 && k >= 0 && k < opts.length) { opts[k].click(); e.preventDefault(); }
+    else if (e.key === "Enter" && S.logic[st.i].choice != null && !(e.target instanceof HTMLButtonElement)) { submitLogic(st.i); e.preventDefault(); }
+  } else if ((st.k === "big5" || st.k === "type") && n >= 1 && n <= opts.length) { opts[n - 1].click(); e.preventDefault(); }
+});
+
+/* ---------- avertissement avant de quitter ---------- */
+window.addEventListener("beforeunload", e => { if (S && S.started && PLAN[step] && PLAN[step].k !== "report") { e.preventDefault(); e.returnValue = T.leaveWarning; } });
+
+/* ---------- démarrage ---------- */
+document.getElementById("brandName").textContent = T.brand;
+document.title = `${T.brand} — test ludique de logique et de personnalité`;
+paintThemeBtn();
+S = freshState();
+PLAN = buildPlan();
+
+/* Mode démonstration (#demo) : remplit des réponses au hasard et ouvre le rapport.
+   Utile pour relire le rapport sans refaire tout le test. */
+if (location.hash === "#demo") {
+  S.logic.forEach((a, i) => { a.correct = Math.random() < 0.62; a.time = 12 + Math.random() * 25; a.timedOut = !a.correct && Math.random() < 0.15; });
+  S.big5 = S.big5.map(() => 1 + Math.floor(Math.random() * 5));
+  S.type = S.type.map(() => (Math.random() < .5 ? "a" : "b"));
+  S.results = computeResults();
+  step = PLAN.length - 1; render();
+} else go(0);
+</script>
+</body>
+</html>
