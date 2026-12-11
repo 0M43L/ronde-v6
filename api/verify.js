@@ -103,6 +103,12 @@ async function handleGenerateAutologin(req, res) {
     await db.execute({ sql: `UPDATE users SET autologin_token = ? WHERE id = ?`, args: [token, userId] });
     return res.json({ ok: true, token });
   } catch (error) {
+    // La colonne peut ne pas encore exister si la migration (déclenchée à la
+    // connexion d'Axel) n'est pas encore passée — message clair plutôt qu'un
+    // "Erreur serveur" opaque, le temps qu'une reconnexion la déclenche.
+    if (/no such column/i.test(error?.message || '')) {
+      return res.status(503).json({ error: 'Pas encore prêt côté serveur, reconnecte-toi puis réessaie dans une minute' });
+    }
     console.error('Generate autologin error:', error);
     return res.status(500).json({ error: 'Erreur serveur' });
   }
