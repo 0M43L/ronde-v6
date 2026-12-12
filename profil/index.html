@@ -167,7 +167,8 @@ main{padding:var(--s5) max(var(--s4),env(safe-area-inset-right)) calc(var(--s8) 
 .fact h2{font-size:var(--fs-sm);font-family:var(--font-body);font-weight:600;color:var(--ink-2);margin-bottom:var(--s2)}
 .fact p{font-size:var(--fs-lg);line-height:1.45;margin:0}
 .breath{width:72px;height:72px;margin:var(--s2) 0 var(--s5)}
-@media (prefers-reduced-motion:no-preference){.breath .f{animation:breathe 6s ease-in-out infinite;transform-origin:50% 50%;transform-box:fill-box}}
+@media (prefers-reduced-motion:no-preference){.breath{animation:pulse 5s ease-in-out infinite}}
+@keyframes pulse{0%,100%{transform:scale(.94) rotate(-4deg)}50%{transform:scale(1) rotate(4deg)}}
 @keyframes breathe{0%,100%{opacity:.35}50%{opacity:1}}
 
 /* ===== Calcul ===== */
@@ -236,6 +237,97 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .disclaimer{background:var(--surface);border-left:4px solid var(--accent);border-radius:0 var(--r-sm) var(--r-sm) 0;padding:var(--s4) var(--s5);font-size:var(--fs-sm)}
 .toast{position:fixed;left:50%;bottom:calc(var(--s5) + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:var(--s3) var(--s5);border-radius:var(--r-pill);font-size:var(--fs-sm);z-index:20;max-width:90vw}
 .ok{color:var(--ok)}
+
+
+/* =====================================================================
+   COULEURS — une couleur par trait, une couleur par étape (voir DESIGN.md)
+   ===================================================================== */
+:root{
+  --t-O:#7A3FF0;--t-C:#0E8A6A;--t-E:#EE6A1C;--t-A:#1F72E0;--t-N:#D4246C;
+  --on-sec:#FFFFFF;
+  --sec:#7A3FF0;--sec-strong:#5F2BD0;--sec-tint:#F2EDFE;--sec-soft:#E0D4FC;
+}
+body[data-sec="logic"]{--sec:#1F72E0;--sec-strong:#1A5FC4;--sec-tint:#EAF1FE;--sec-soft:#CFE0FC}
+body[data-sec="perso"]{--sec:#D4246C;--sec-strong:#B21A58;--sec-tint:#FDECF3;--sec-soft:#F9CFE0}
+body[data-sec="profil"]{--sec:#EE6A1C;--sec-strong:#A9470C;--sec-tint:#FEF1E7;--sec-soft:#FBD9C2}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme="light"])){--t-O:#9479FA;--t-C:#14A57E;--t-E:#E9762C;--t-A:#4A88F2;--t-N:#E8558C;--on-sec:#10142B;--sec:#9479FA;--sec-strong:#B3A2FF;--sec-tint:#1E1840;--sec-soft:#33296A}
+  :root:where(:not([data-theme="light"])) body[data-sec="logic"]{--sec:#4A88F2;--sec-strong:#6FA3F7;--sec-tint:#142045;--sec-soft:#1E3266}
+  :root:where(:not([data-theme="light"])) body[data-sec="perso"]{--sec:#E8558C;--sec-strong:#F07AA8;--sec-tint:#2A1530;--sec-soft:#48203F}
+  :root:where(:not([data-theme="light"])) body[data-sec="profil"]{--sec:#E9762C;--sec-strong:#F39552;--sec-tint:#2B1D14;--sec-soft:#4A2E1C}
+}
+:root[data-theme="dark"]{--t-O:#9479FA;--t-C:#14A57E;--t-E:#E9762C;--t-A:#4A88F2;--t-N:#E8558C;--on-sec:#10142B;--sec:#9479FA;--sec-strong:#B3A2FF;--sec-tint:#1E1840;--sec-soft:#33296A}
+:root[data-theme="dark"] body[data-sec="logic"]{--sec:#4A88F2;--sec-strong:#6FA3F7;--sec-tint:#142045;--sec-soft:#1E3266}
+:root[data-theme="dark"] body[data-sec="perso"]{--sec:#E8558C;--sec-strong:#F07AA8;--sec-tint:#2A1530;--sec-soft:#48203F}
+:root[data-theme="dark"] body[data-sec="profil"]{--sec:#E9762C;--sec-strong:#F39552;--sec-tint:#2B1D14;--sec-soft:#4A2E1C}
+
+body{background:var(--sec-tint);transition:background-color .4s ease}
+body[data-sec="report"]{background:var(--paper)}
+.topbar{background:color-mix(in srgb,var(--sec-tint) 90%,transparent);border-bottom-color:var(--sec-soft)}
+.brand svg{color:var(--sec-strong)}
+.seg:nth-child(1)>i{background:var(--t-A)}.seg:nth-child(2)>i{background:var(--t-N)}.seg:nth-child(3)>i{background:var(--t-E)}
+.seg{background:color-mix(in srgb,var(--surface) 70%,var(--sec-soft))}
+
+/* Boutons et sélection suivent la couleur de l'étape */
+.btn-primary{background:var(--sec-strong);color:var(--on-sec)}
+@media (hover:hover){.btn-primary:hover{background:color-mix(in srgb,var(--sec-strong) 88%,#000)}}
+.btn-quiet,a{color:var(--sec-strong)}
+.opt[aria-pressed="true"],.opt[aria-checked="true"]{border-color:var(--sec);background:var(--sec-tint)}
+.opt[aria-pressed="true"] .key,.opt[aria-checked="true"] .key{background:var(--sec-strong);border-color:var(--sec-strong);color:var(--on-sec)}
+details.table summary{color:var(--sec-strong)}
+
+/* Carte de question : bandeau coloré, étiquette pastille */
+.qcard{border-top:6px solid var(--sec);box-shadow:0 1px 0 var(--sec-soft),0 14px 30px -18px color-mix(in srgb,var(--sec) 60%,transparent)}
+.qmeta>span:first-child{background:var(--sec-tint);color:var(--sec-strong);font-weight:600;padding:2px 12px;border-radius:999px}
+.timer-track i{background:var(--sec)}
+.seq{background:var(--sec-tint);color:var(--ink)}
+.matrix{background:var(--sec-soft)}
+.matrix .cell.q{background:var(--sec-tint);color:var(--sec-strong)}
+
+/* Échelle d'accord : une rampe de la couleur de l'étape, du plus clair au plus soutenu */
+.likert .opt:nth-child(1) .key{background:color-mix(in srgb,var(--sec) 18%,var(--surface));border-color:transparent;color:var(--ink)}
+.likert .opt:nth-child(2) .key{background:color-mix(in srgb,var(--sec) 38%,var(--surface));border-color:transparent;color:var(--ink)}
+.likert .opt:nth-child(3) .key{background:color-mix(in srgb,var(--sec) 60%,var(--surface));border-color:transparent;color:var(--ink)}
+.likert .opt:nth-child(4) .key{background:var(--sec-strong);border-color:transparent;color:var(--on-sec)}
+.likert .opt:nth-child(5) .key{background:color-mix(in srgb,var(--sec-strong) 72%,#000);border-color:transparent;color:#fff}
+:root[data-theme="dark"] .likert .opt:nth-child(5) .key{background:color-mix(in srgb,var(--sec-strong) 75%,#fff);color:#10142B}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .likert .opt:nth-child(5) .key{background:color-mix(in srgb,var(--sec-strong) 75%,#fff);color:#10142B}}
+.likert .opt[aria-checked="true"] .key{outline:3px solid var(--sec-soft)}
+
+/* Accueil */
+.parts li:nth-child(1)::before{background:var(--t-A)}.parts li:nth-child(2)::before{background:var(--t-N)}.parts li:nth-child(3)::before{background:var(--t-E)}
+.parts li::before{color:#fff;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:var(--fs-sm);align-self:center}
+.parts li{border-color:var(--sec-soft)!important}
+.notice{border-left-color:var(--t-E)}
+
+/* Pause : grand aplat de couleur */
+body.is-pause{background:var(--sec-strong)}
+body.is-pause main{color:var(--on-sec)}
+body.is-pause .pause h1,body.is-pause .pause .lede{color:var(--on-sec)}
+body.is-pause .fact{color:var(--ink);border-top:6px solid var(--accent)}
+body.is-pause .btn-primary{background:var(--surface);color:var(--sec-strong)}
+body.is-pause .topbar{background:var(--surface)}
+
+/* Rapport */
+.trait{border-top:0;border-left:6px solid var(--tc);padding-left:var(--s4);margin-top:var(--s5);background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 9%,transparent),transparent 60%);border-radius:0 var(--r-md) var(--r-md) 0;padding-top:var(--s4);padding-bottom:var(--s4)}
+.trait .bar i,.trait .facet .bar i{background:var(--tc)}
+.trait .bar{background:color-mix(in srgb,var(--tc) 14%,var(--surface))}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--tc);margin-right:8px;vertical-align:baseline}
+.share-card .type span:nth-child(1),.type-letters span:nth-child(1){color:var(--t-O)}.share-card .type span:nth-child(2),.type-letters span:nth-child(2){color:var(--t-C)}.share-card .type span:nth-child(3),.type-letters span:nth-child(3){color:var(--t-E)}.share-card .type span:nth-child(4),.type-letters span:nth-child(4){color:var(--t-A)}
+.axes b:nth-of-type(1){color:inherit}
+.axes div:nth-child(1) b{color:var(--t-O)}.axes div:nth-child(2) b{color:var(--t-C)}.axes div:nth-child(3) b{color:var(--t-E)}.axes div:nth-child(4) b{color:var(--t-A)}
+.compare li{border-top:6px solid var(--cc)}
+.compare li:nth-child(1){--cc:var(--t-A)}.compare li:nth-child(2){--cc:var(--t-N)}.compare li:nth-child(3){--cc:var(--t-E)}
+.panel{border-top:6px solid var(--t-A)}
+.stripe{display:flex;height:10px;border-radius:999px;overflow:hidden;gap:3px}
+.stripe i{flex:1;border-radius:2px}
+.stripe i:nth-child(1){background:var(--t-O)}.stripe i:nth-child(2){background:var(--t-C)}.stripe i:nth-child(3){background:var(--t-E)}.stripe i:nth-child(4){background:var(--t-A)}.stripe i:nth-child(5){background:var(--t-N)}
+.share-card{border-top:0}
+.disclaimer{border-left-color:var(--t-E)}
+.radar .sector{stroke:var(--surface);stroke-width:2;stroke-linejoin:round;opacity:.85}
+.radar .outline{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round;opacity:.55}
+.bell path:first-child{fill:color-mix(in srgb,var(--t-A) 22%,transparent)}
+.bell path:nth-child(2){stroke:var(--t-A)}
 
 @media (hover:none){.hide-touch{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -904,9 +996,9 @@ function describeFig(spec) {
 const GEM_POINTS = (cx, cy, R) => [0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
 function gemSVG(cls) {
   const P = GEM_POINTS(100, 104, 92);
-  const tones = ["var(--primary)", "var(--accent)", "var(--surface-2)", "var(--primary-tint)", "var(--ink)"];
+  const tones = TRAITS.map(t => `var(--t-${t})`);
   const facets = P.map((p, i) => { const q = P[(i + 1) % 5]; return `<polygon class="f" points="100,104 ${p.join(",")} ${q.join(",")}" fill="${tones[i]}" />`; }).join("");
-  return `<svg class="gem ${cls || ""}" viewBox="0 0 200 200" aria-hidden="true">${facets}<polygon points="${P.map(p => p.join(",")).join(" ")}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>${P.map(p => `<line x1="100" y1="104" x2="${p[0]}" y2="${p[1]}" stroke="var(--ink)" stroke-width="2"/>`).join("")}</svg>`;
+  return `<svg class="gem ${cls || ""}" viewBox="0 0 200 200" aria-hidden="true">${facets}<polygon points="${P.map(p => p.join(",")).join(" ")}" fill="none" stroke="var(--surface)" stroke-width="4" stroke-linejoin="round"/>${P.map(p => `<line x1="100" y1="104" x2="${p[0]}" y2="${p[1]}" stroke="var(--surface)" stroke-width="4"/>`).join("")}</svg>`;
 }
 
 /* ---------- état ---------- */
@@ -1048,7 +1140,9 @@ function go(n) {
 const next = () => go(step + 1);
 
 /* ---------- barre de progression ---------- */
+function setSection(name) { document.body.dataset.sec = name; }
 function setProgress(sectionIdx, i, n) {
+  setSection(["logic", "perso", "profil", "report"][sectionIdx] || "home");
   const pr = document.getElementById("progress");
   if (sectionIdx < 0) { pr.hidden = true; return; }
   pr.hidden = false;
@@ -1071,6 +1165,7 @@ function render() {
   renderedAt = performance.now();
   const st = PLAN[step];
   $app.innerHTML = "";
+  document.body.classList.toggle("is-pause", st.k === "pause");
   window.scrollTo(0, 0);
   ({ home: renderHome, logic: renderLogic, pause: renderPause, big5: renderBig5, type: renderType, computing: renderComputing, report: renderReport })[st.k](st);
 }
@@ -1082,6 +1177,7 @@ function focusFirst(sel) {
 /* Accueil */
 function renderHome() {
   setProgress(-1);
+  setSection("home");
   const parts = h("ol", { class: "parts" }, T.homeParts.map(([a, b, c]) => h("li", null, h("span", null, h("b", null, a), " — ", b), h("span", { class: "muted small num" }, c))));
   $app.append(h("section", { class: "home" },
     h("div", null,
@@ -1186,6 +1282,7 @@ function renderPause(st) {
   const prev = PLAN[step - 1];
   if (st.b5 && nextBig5() == null) { go(stepIndex(s => s.id === "beforeType")); return; }
   const msg = st.b5 ? T.pauseBig5(S.big5Seq.length, big5Remaining()) : st.msg;
+  const sec = st.id ? "profil" : (st.b5 || st.big) ? "perso" : "logic";
   if (prev.k === "logic") setProgress(prev.i === 29 ? 1 : 0, prev.i === 29 ? 1 : prev.i + 2, prev.i === 29 ? 60 : 30);
   else if (prev.k === "big5") setProgress(st.id ? 2 : 1, st.id ? 1 : S.big5Seq.length + 1, st.id ? 12 : S.big5Seq.length + big5Remaining());
   $app.append(h("section", { class: "wrap pause" },
@@ -1195,6 +1292,7 @@ function renderPause(st) {
     h("div", { class: "fact" }, h("h2", null, T.didYouKnow), h("p", null, C.facts[st.fact % C.facts.length])),
     h("button", { class: "btn btn-primary", type: "button", onclick: next }, T.cont)
   ));
+  setSection(sec);
   focusFirst("h1");
 }
 
@@ -1348,12 +1446,18 @@ function radarSVG(traits, opts = {}) {
   [25, 75, 100].forEach(v => g += `<polygon class="grid" points="${ring(v)}"/>`);
   g += `<polygon class="mid" points="${ring(50)}"/>`;
   TRAITS.forEach((_, k) => { const [x, y] = pt(k, 100); g += `<line class="axis" x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; });
-  const poly = TRAITS.map((t, k) => pt(k, Math.max(3, traits[t])).map(n => n.toFixed(1)).join(",")).join(" ");
-  g += `<polygon class="area" points="${poly}"/>`;
+  const V = TRAITS.map((t, k) => pt(k, Math.max(3, traits[t])));
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const f = p => p.map(n => n.toFixed(1)).join(",");
+  TRAITS.forEach((t, k) => {
+    const a = mid(V[(k + 4) % 5], V[k]), b = mid(V[k], V[(k + 1) % 5]);
+    g += `<polygon class="sector" fill="var(--t-${t})" points="${cx},${cy} ${f(a)} ${f(V[k])} ${f(b)}"/>`;
+  });
+  g += `<polygon class="outline" points="${V.map(f).join(" ")}"/>`;
   TRAITS.forEach((t, k) => {
     const [x, y] = pt(k, Math.max(3, traits[t]));
     if (!opts.mini) g += `<circle class="hit" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="18" tabindex="0" data-k="${k}" role="img" aria-label="${esc(C.traits[t].name)} : ${traits[t]} sur 100"/>`;
-    g += `<circle class="pt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${opts.mini ? 4 : 5}"/>`;
+    g += `<circle class="pt" style="fill:var(--t-${t})" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${opts.mini ? 5 : 6}"/>`;
   });
   if (!opts.mini) {
     TRAITS.forEach((t, k) => {
@@ -1416,6 +1520,7 @@ function renderReport() {
   const prof = C.profiles[R.type];
   const dateStr = R.date.toLocaleDateString(LANG, { day: "numeric", month: "long", year: "numeric" });
   const wrap = h("article", { class: "wrap-wide report" });
+  wrap.append(h("div", { class: "stripe", "aria-hidden": "true", style: "max-width:240px;margin-bottom:8px" }, h("i"), h("i"), h("i"), h("i"), h("i")));
 
   // En-tête + actions
   wrap.append(h("header", { class: "r-section" },
@@ -1452,7 +1557,7 @@ function renderReport() {
   const radarWrap = h("div", { class: "radar-wrap", html: radarSVG(R.traits) });
   const table = h("details", { class: "table" }, h("summary", null, T.tableShow),
     h("table", null, h("thead", null, h("tr", null, h("th", { scope: "col" }, T.tableTrait), h("th", { scope: "col", class: "n" }, T.tableScore), h("th", { scope: "col" }, T.tableLevel), h("th", { scope: "col", class: "n" }, "±"))),
-      h("tbody", null, TRAITS.map(t => h("tr", null, h("th", { scope: "row" }, C.traits[t].name), h("td", { class: "n" }, R.traits[t]), h("td", null, T.levels[levelOf(R.traits[t])]), h("td", { class: "n" }, R.traitMargin[t]))))));
+      h("tbody", null, TRAITS.map(t => h("tr", { style: `--tc:var(--t-${t})` }, h("th", { scope: "row" }, h("span", { class: "swatch", "aria-hidden": "true" }), C.traits[t].name), h("td", { class: "n" }, R.traits[t]), h("td", null, T.levels[levelOf(R.traits[t])]), h("td", { class: "n" }, R.traitMargin[t]))))));
   const sec = h("section", { class: "r-section", "aria-labelledby": "s-big5" },
     h("h2", { id: "s-big5" }, T.secBig5),
     h("div", { class: "grid2" },
@@ -1473,8 +1578,8 @@ function renderReport() {
         h("div", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(2, fv)}%` })),
         h("p", null, [f.low, f.mid, f.high][levelOf(fv)]));
     });
-    sec.append(h("div", { class: "trait" },
-      h("div", { class: "trait-head" }, h("h3", null, tr.name), h("span", null, h("span", { class: "score-chip num" }, `${v} / 100`), " ", h("span", { class: "level" }, `${T.levels[levelOf(v)]} · ${T.margin(R.traitMargin[t])} · ${T.precision[R.traitPrecision[t]]}`))),
+    sec.append(h("div", { class: "trait", style: `--tc:var(--t-${t})` },
+      h("div", { class: "trait-head" }, h("h3", null, h("span", { class: "swatch", "aria-hidden": "true" }), tr.name), h("span", null, h("span", { class: "score-chip num" }, `${v} / 100`), " ", h("span", { class: "level" }, `${T.levels[levelOf(v)]} · ${T.margin(R.traitMargin[t])} · ${T.precision[R.traitPrecision[t]]}`))),
       h("div", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(2, v)}%` })),
       h("p", { class: "small muted" }, tr.def),
       h("p", null, [tr.low, tr.mid, tr.high][levelOf(v)]),
@@ -1488,7 +1593,7 @@ function renderReport() {
     h("h2", { id: "s-type" }, T.secType),
     h("div", { class: "grid2" },
       h("div", null,
-        h("div", { class: "type-letters", "aria-label": R.type.split("").join(" ") }, R.type),
+        h("div", { class: "type-letters", "aria-label": R.type.split("").join(" ") }, R.type.split("").map(l => h("span", { "aria-hidden": "true" }, l))),
         h("p", { class: "lede", style: "font-size:var(--fs-lg);font-weight:600;margin-top:8px" }, prof.nick),
         h("div", { class: "axes" }, R.letters.map((l, k) => h("div", null, h("b", null, l), h("span", null, C.axes[TYPE_AXES[k]][l], " ", h("span", { class: "muted" }, `(${T.clarity[R.clarity[k]]})`))))),
         h("p", { class: "small muted" }, T.adaptType(R.typeN, TYPE_CAP))),
@@ -1509,11 +1614,12 @@ function renderReport() {
 
   // Carte à partager
   const card = h("div", { class: "share-card", id: "shareCard" },
+    h("div", { class: "stripe", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i"), h("i")),
     h("div", { class: "top" }, h("span", { class: "small muted" }, T.cardTagline), h("span", { class: "small", style: "font-weight:700;font-family:var(--font-display)" }, T.brand)),
     h("div", { class: "mini", html: radarSVG(R.traits, { mini: true }) }),
-    h("div", null, h("div", { class: "type" }, R.type), h("div", { class: "nick" }, prof.nick)),
+    h("div", null, h("div", { class: "type", "aria-label": R.type.split("").join(" ") }, R.type.split("").map(l => h("span", { "aria-hidden": "true" }, l))), h("div", { class: "nick" }, prof.nick)),
     h("ul", null,
-      TRAITS.map(t => h("li", null, h("span", null, C.traits[t].name), h("b", { class: "num" }, R.traits[t]))),
+      TRAITS.map(t => h("li", { style: `--tc:var(--t-${t})` }, h("span", null, h("span", { class: "swatch", "aria-hidden": "true" }), C.traits[t].name), h("b", { class: "num" }, R.traits[t]))),
       h("li", null, h("span", null, T.cardIq), h("b", { class: "num" }, `${R.iq} · ${pctOrdinal(R.p)} perc.`))),
     h("p", { class: "xs muted", style: "margin:0" }, T.cardFooter));
   wrap.append(h("section", { class: "r-section", "aria-labelledby": "s-share" },
@@ -1548,7 +1654,7 @@ function dlIcon() {
 function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
 function palette() {
   // Les images exportées utilisent toujours le thème clair, plus lisible à l'impression.
-  return { paper: "#F3F5FA", surface: "#FFFFFF", s2: "#E7EBF4", ink: "#141A3A", ink2: "#4A5274", hair: "#D5DAE8", line: "#8A93B5", primary: "#3442D9", fill: "rgba(52,66,217,.18)", accent: "#FFC83D" };
+  return { tc: { O: "#7A3FF0", C: "#0E8A6A", E: "#EE6A1C", A: "#1F72E0", N: "#D4246C" }, tint: "#F2EDFE", paper: "#F3F5FA", surface: "#FFFFFF", s2: "#E7EBF4", ink: "#141A3A", ink2: "#4A5274", hair: "#D5DAE8", line: "#8A93B5", primary: "#5F2BD0", fill: "rgba(52,66,217,.18)", accent: "#FFC83D" };
 }
 const FONT_D = 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, -apple-system, sans-serif';
 const FONT_B = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
@@ -1568,9 +1674,18 @@ function drawRadar(ctx, traits, cx, cy, R, P, labels) {
   [25, 75, 100].forEach(v => { ctx.beginPath(); TRAITS.forEach((_, k) => { const [x, y] = pt(k, v); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.stroke(); });
   ctx.setLineDash([6, 8]); ctx.strokeStyle = P.line; ctx.beginPath(); TRAITS.forEach((_, k) => { const [x, y] = pt(k, 50); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
   ctx.strokeStyle = P.hair; TRAITS.forEach((_, k) => { const [x, y] = pt(k, 100); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y); ctx.stroke(); });
-  ctx.beginPath(); TRAITS.forEach((t, k) => { const [x, y] = pt(k, Math.max(3, traits[t])); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath();
-  ctx.fillStyle = P.fill; ctx.fill(); ctx.strokeStyle = P.primary; ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.stroke();
-  TRAITS.forEach((t, k) => { const [x, y] = pt(k, Math.max(3, traits[t])); ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fillStyle = P.surface; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 7); ctx.fillStyle = P.primary; ctx.fill(); });
+  const V = TRAITS.map((t, k) => pt(k, Math.max(3, traits[t])));
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  ctx.lineJoin = "round";
+  TRAITS.forEach((t, k) => {
+    const a = mid(V[(k + 4) % 5], V[k]), b = mid(V[k], V[(k + 1) % 5]);
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(...a); ctx.lineTo(...V[k]); ctx.lineTo(...b); ctx.closePath();
+    ctx.globalAlpha = .85; ctx.fillStyle = P.tc[t]; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = P.surface; ctx.lineWidth = 3; ctx.stroke();
+  });
+  ctx.beginPath(); V.forEach((p, k) => k ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath();
+  ctx.globalAlpha = .55; ctx.strokeStyle = P.ink; ctx.lineWidth = 2.5; ctx.stroke(); ctx.globalAlpha = 1;
+  TRAITS.forEach((t, k) => { const [x, y] = V[k]; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fillStyle = P.surface; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fillStyle = P.tc[t]; ctx.fill(); });
   if (labels) TRAITS.forEach((t, k) => {
     const [x, y] = pt(k, 120);
     ctx.textAlign = Math.abs(x - cx) < 10 ? "center" : x > cx ? "left" : "right";
@@ -1588,6 +1703,7 @@ function paintReport(ctx, draw) {
   const rule = () => { if (draw) { ctx.fillStyle = P.hair; ctx.fillRect(M, y, CW, 2); } y += 44; };
   if (draw) { ctx.fillStyle = P.paper; ctx.fillRect(0, 0, W, ctx.canvas.height); }
   ctx.textBaseline = "alphabetic";
+  if (draw) TRAITS.forEach((t, k) => { ctx.fillStyle = P.tc[t]; roundRect(ctx, M + k * 64, 40, 58, 12, 4); });
   y = 70;
   txt(T.brand, `700 30px ${FONT_D}`, P.primary, 40);
   txt(T.reportTitle, `700 80px ${FONT_D}`, P.ink, 92);
@@ -1617,7 +1733,7 @@ function paintReport(ctx, draw) {
     y += 44;
     if (draw) { ctx.font = `700 34px ${FONT_D}`; ctx.fillStyle = P.ink; ctx.fillText(tr.name, M, y); ctx.textAlign = "right"; ctx.fillText(`${v} / 100 ± ${R.traitMargin[t]} · ${T.levels[levelOf(v)]}`, W - M, y); ctx.textAlign = "left"; }
     y += 20;
-    if (draw) { ctx.fillStyle = P.s2; roundRect(ctx, M, y, CW, 12, 6); ctx.fillStyle = P.primary; roundRect(ctx, M, y, Math.max(12, CW * v / 100), 12, 6); }
+    if (draw) { ctx.fillStyle = P.s2; roundRect(ctx, M, y, CW, 12, 6); ctx.fillStyle = P.tc[t]; roundRect(ctx, M, y, Math.max(12, CW * v / 100), 12, 6); ctx.fillRect(M - 30, y - 50, 10, 70); }
     y += 50;
     txt([tr.low, tr.mid, tr.high][levelOf(v)], `400 26px ${FONT_B}`, P.ink, 38);
     y += 24;
@@ -1628,7 +1744,7 @@ function paintReport(ctx, draw) {
       if (draw) {
         ctx.font = `600 22px ${FONT_B}`; ctx.fillStyle = P.ink; ctx.fillText(f.name, x, yy + 10);
         ctx.textAlign = "right"; ctx.fillStyle = P.ink2; ctx.fillText(String(R.facets[k]), x + w, yy + 10); ctx.textAlign = "left";
-        ctx.fillStyle = P.s2; roundRect(ctx, x, yy + 22, w, 8, 4); ctx.fillStyle = P.primary; roundRect(ctx, x, yy + 22, Math.max(8, w * R.facets[k] / 100), 8, 4);
+        ctx.fillStyle = P.s2; roundRect(ctx, x, yy + 22, w, 8, 4); ctx.fillStyle = P.tc[t]; roundRect(ctx, x, yy + 22, Math.max(8, w * R.facets[k] / 100), 8, 4);
       }
     });
     y += 2 * 64;
@@ -1636,7 +1752,8 @@ function paintReport(ctx, draw) {
   rule();
   // Type
   txt(T.secType, `700 46px ${FONT_D}`, P.ink, 60);
-  txt(R.type, `700 110px ${FONT_D}`, P.primary, 120);
+  if (draw) { ctx.font = `700 110px ${FONT_D}`; let xx = M; R.type.split("").forEach((l, k) => { ctx.fillStyle = P.tc[TRAITS[k]]; ctx.fillText(l, xx, y + 96); xx += ctx.measureText(l).width + 6; }); }
+  y += 120;
   txt(prof.nick, `700 36px ${FONT_D}`, P.ink, 48);
   y += 8;
   txt(prof.desc, `400 26px ${FONT_B}`, P.ink, 38);
@@ -1661,18 +1778,23 @@ function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); 
 function paintCard(ctx) {
   const P = palette(), R = S.results, prof = C.profiles[R.type];
   const W = 1080, H = 1350, M = 80;
-  ctx.fillStyle = P.paper; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = P.tint; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = P.surface; roundRect(ctx, 40, 40, W - 80, H - 80, 40);
+  const sw = (W - 2 * M - 40 - 4 * 8) / 5;
+  TRAITS.forEach((t, k) => { ctx.fillStyle = P.tc[t]; roundRect(ctx, M + 20 + k * (sw + 8), 72, sw, 14, 5); });
   ctx.fillStyle = P.ink2; ctx.font = `400 30px ${FONT_B}`; ctx.fillText(T.cardTagline, M + 20, 130);
   ctx.fillStyle = P.primary; ctx.font = `700 34px ${FONT_D}`; ctx.textAlign = "right"; ctx.fillText(T.brand, W - M - 20, 130); ctx.textAlign = "left";
   drawRadar(ctx, R.traits, W / 2, 440, 240, P, false);
-  ctx.fillStyle = P.ink; ctx.font = `700 120px ${FONT_D}`; ctx.fillText(R.type, M + 20, 840);
+  ctx.font = `700 120px ${FONT_D}`; { let xx = M + 20; R.type.split("").forEach((l, k) => { ctx.fillStyle = P.tc[TRAITS[k]]; ctx.fillText(l, xx, 840); xx += ctx.measureText(l).width + 6; }); }
+  ctx.fillStyle = P.ink;
   ctx.font = `700 40px ${FONT_D}`; ctx.fillText(prof.nick, M + 20, 900);
   let y = 960;
   const rows = TRAITS.map(t => [C.traits[t].name, String(R.traits[t])]).concat([[T.cardIq, `${R.iq} · percentile ${pctText(R.p)}`]]);
   rows.forEach(([a, b]) => {
     ctx.fillStyle = P.hair; ctx.fillRect(M + 20, y + 14, W - 2 * M - 40, 2);
-    ctx.fillStyle = P.ink; ctx.font = `400 30px ${FONT_B}`; ctx.fillText(a, M + 20, y);
+    const tk = TRAITS[rows.findIndex(r => r[0] === a)];
+    if (tk) { ctx.fillStyle = P.tc[tk]; roundRect(ctx, M + 20, y - 22, 22, 22, 5); }
+    ctx.fillStyle = P.ink; ctx.font = `400 30px ${FONT_B}`; ctx.fillText(a, M + 20 + (tk ? 36 : 0), y);
     ctx.font = `700 30px ${FONT_B}`; ctx.textAlign = "right"; ctx.fillText(b, W - M - 20, y); ctx.textAlign = "left";
     y += 50;
   });

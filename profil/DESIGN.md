@@ -11,9 +11,9 @@ central est un **pentagone à cinq facettes** : sur l'accueil, c'est une gemme v
 dans le rapport, il devient le graphique radar des cinq traits. La forme est la même,
 remplie par les réponses. C'est le seul élément « audacieux » ; tout le reste est calme.
 
-Ton : un cahier d'exercices bien tenu, encre bleue sur papier froid, un trait de
-surligneur jaune pour ce qui compte. Pas de crème + terracotta, pas de dégradé violet,
-pas de verre dépoli, pas d'emoji en guise d'icônes.
+Ton : coloré et vivant, comme un vitrail. Chaque trait de personnalité a sa couleur,
+chaque étape du test aussi, et ces couleurs reviennent partout (gemme, radar, barres,
+carte à partager). Pas de dégradé décoratif, pas de verre dépoli, pas d'emoji.
 
 ## Couleurs
 
@@ -39,6 +39,37 @@ Le mode sombre suit le système et peut être forcé par le bouton de thème.
 
 Règles : un seul primaire, un seul accent. Les couleurs d'état ne servent jamais de
 couleur de série. Le texte des graphiques reste dans `--ink` / `--ink-2`.
+
+## Couleurs des traits et des étapes (v2)
+
+Palette validée avec `validate_palette.js` (skill dataviz), dans l'ordre du radar
+(O, C, E, A, N, puis retour à O) : toutes les paires voisines passent les seuils de
+séparation (daltonisme et vision normale) et le contraste 3:1, en clair et en sombre.
+Cinq teintes ne peuvent pas toutes se distinguer deux à deux : chaque couleur est donc
+toujours accompagnée du nom du trait (pastille + texte).
+
+| Trait | Variable | Clair | Sombre |
+|---|---|---|---|
+| Ouverture | `--t-O` | `#7A3FF0` violet | `#9479FA` |
+| Conscienciosité | `--t-C` | `#0E8A6A` émeraude | `#14A57E` |
+| Extraversion | `--t-E` | `#EE6A1C` orange | `#E9762C` |
+| Agréabilité | `--t-A` | `#1F72E0` bleu | `#4A88F2` |
+| Sensibilité émotionnelle | `--t-N` | `#D4246C` framboise | `#E8558C` |
+
+Chaque étape colore le fond, le bandeau de la carte, les boutons et la sélection
+(`body[data-sec]`) :
+
+| Étape | `--sec` | `--sec-strong` (boutons, texte blanc ≥ 5,8:1) | `--sec-tint` (fond) |
+|---|---|---|---|
+| Accueil / rapport | `#7A3FF0` | `#5F2BD0` | `#F2EDFE` |
+| Logique | `#1F72E0` | `#1A5FC4` | `#EAF1FE` |
+| Personnalité | `#D4246C` | `#B21A58` | `#FDECF3` |
+| Profil | `#EE6A1C` | `#A9470C` | `#FEF1E7` |
+
+En sombre, `--sec-strong` devient une teinte claire et le texte des boutons passe en `#10142B`.
+Les pauses sont un aplat plein de `--sec-strong`, texte blanc. L'échelle d'accord est une
+rampe de la couleur de l'étape, du plus clair au plus soutenu. Le radar est découpé en
+cinq secteurs, un par trait, séparés par un filet couleur surface.
 
 ## Typographie
 
