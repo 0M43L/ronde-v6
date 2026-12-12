@@ -289,8 +289,8 @@ const I18N = {
     homeLede: "Trois épreuves pour regarder votre façon de penser sous plusieurs angles : des énigmes de logique, un portrait de personnalité et un type à 4 lettres.",
     homeParts: [
       ["Logique", "30 énigmes, 45 s chacune", "≈ 15 min"],
-      ["Personnalité", "100 affirmations, sans chrono", "≈ 15 min"],
-      ["Profil", "16 choix rapides", "≈ 3 min"]
+      ["Personnalité", "60 à 100 affirmations, qui s'adaptent à vos réponses", "≈ 12-15 min"],
+      ["Profil", "12 à 24 choix rapides, selon vos réponses", "≈ 3 min"]
     ],
     homeDuration: "Comptez 35 à 40 minutes, pauses comprises. Choisissez un moment calme : vous ne pourrez pas reprendre plus tard.",
     homeNotice: "Outil ludique et indicatif, pas un diagnostic. Il ne remplace pas un bilan réalisé par un ou une psychologue.",
@@ -309,15 +309,15 @@ const I18N = {
     chooseAnswer: "Choisissez une réponse",
     keyHint: "Astuce clavier : touches 1 à 5",
     likert: ["Pas du tout d'accord", "Plutôt pas d'accord", "Ni l'un ni l'autre", "Plutôt d'accord", "Tout à fait d'accord"],
-    big5Intro: "Dites à quel point chaque phrase vous ressemble. Il n'y a ni bonne ni mauvaise réponse, et pas de chrono : la première impression est souvent la bonne.",
+    big5Intro: "Dites à quel point chaque phrase vous ressemble. Il n'y a ni bonne ni mauvaise réponse, et pas de chrono. Le questionnaire s'adapte : il pose plus de questions là où vos réponses sont nuancées.",
     typeIntro: "Pour chaque situation, choisissez ce qui vous ressemble le plus, même si aucune option n'est parfaite.",
     matrixPrompt: "Quelle figure complète la grille ?",
     seqPrompt: "Quel élément vient ensuite ?",
     pauseTitle: "Petite pause",
     pauseMid: "Mi-parcours des énigmes. Le chrono est arrêté.",
     pauseAfterLogic: "Les énigmes sont terminées. Bravo d'être allé·e au bout !",
-    pauseBig5: (d, n) => `${d} affirmations sur ${n}. Le rythme est bon.`,
-    pauseBeforeType: "Dernière ligne droite : 16 choix rapides.",
+    pauseBig5: (d, r) => `Déjà ${d} affirmations. Le questionnaire s'adapte à vos réponses : il en reste environ ${r}.`,
+    pauseBeforeType: "Dernière ligne droite : quelques choix rapides. D'autres questions s'ajouteront seulement si un axe reste indécis.",
     didYouKnow: "Le saviez-vous ?",
     computing: "Calcul de votre portrait…",
     leaveWarning: "Vos réponses seront perdues si vous quittez la page.",
@@ -344,6 +344,17 @@ const I18N = {
     iqCalibNote: "Ce test n'a pas été étalonné sur un échantillon réel : la conversion en points de QI repose sur une hypothèse de travail. Prenez le chiffre comme un ordre de grandeur, à plus ou moins 15 points.",
     bellAlt: (iq, p) => `Courbe en cloche théorique, votre score ${iq} est placé au percentile ${p}.`,
     secBig5: "Personnalité (Big Five)",
+    qOfMax: (i, n) => `${i} / ≈ ${n}`,
+    adaptTitle: "Comment le questionnaire s'est adapté",
+    adaptBig5: (n, total, list) => `Vous avez répondu à ${n} affirmations sur les ${total} possibles. Le questionnaire a insisté là où vos réponses étaient les plus nuancées${list ? " : " + list : ""}.`,
+    adaptType: (n, total) => `Pour le type, ${n} questions sur ${total} ont suffi à départager vos préférences.`,
+    margin: m => `marge ± ${m}`,
+    precision: ["précision bonne", "précision correcte", "à prendre avec prudence"],
+    marginNote: "La marge indique jusqu'où le score pourrait bouger si vous répondiez à d'autres affirmations du même thème. Elle est calculée à partir de la cohérence de vos propres réponses.",
+    warnAcq: "Vous avez souvent été d'accord, y compris avec des phrases qui disent l'inverse. Cela peut brouiller les scores : relisez-les avec recul.",
+    warnDis: "Vous avez souvent été en désaccord, y compris avec des phrases qui disent l'inverse. Cela peut brouiller les scores : relisez-les avec recul.",
+    warnMid: "Vous avez choisi « Ni l'un ni l'autre » pour plus de la moitié des affirmations. Les scores sont donc tirés vers le milieu de l'échelle.",
+    clarity: ["préférence légère", "préférence modérée", "préférence nette"],
     big5Scale: "Les scores vont de 0 (« pas du tout moi ») à 100 (« tout à fait moi ») sur l'échelle de ce test. Ils ne sont pas comparés à une population : les normes publiées n'ont pas pu être vérifiées pour cette version.",
     radarMid: "Pointillés : milieu de l'échelle (50), pas une moyenne de population.",
     radarTitle: "Vos cinq traits",
@@ -447,7 +458,7 @@ const CONTENT = {
       { type: "sequence", seq: "3 · 4 · 7 · 16 · 43 · ?", options: ["124", "86", "129", "100"], answer: 0 }
     ],
 
-    /* ---------- Big Five : traits, facettes, 100 affirmations ----------
+    /* ---------- Big Five : traits, facettes, 160 affirmations (8 par facette) ----------
        Format d'un item : [trait, facette, sens, texte] ; sens -1 = item inversé. */
     traits: {
       O: { name: "Ouverture", def: "Le goût pour les idées, l'imaginaire, l'art et la nouveauté.",
@@ -593,10 +604,71 @@ const CONTENT = {
       ["N","N4",1,"Sous pression, j'ai du mal à garder les idées claires."],
       ["N","N4",-1,"Je reste efficace même dans l'urgence."],
       ["N","N4",1,"Les critiques me déstabilisent longtemps."],
-      ["N","N4",-1,"Je sais faire face aux crises sans paniquer."]
+      ["N","N4",-1,"Je sais faire face aux crises sans paniquer."],
+      /* --- Réserve adaptative : 3 affirmations de plus par facette --- */
+      ["O","O1",1,"Je visualise facilement des lieux ou des personnages quand on me les décrit."],
+      ["O","O1",-1,"J'ai du mal à imaginer des choses qui n'existent pas."],
+      ["O","O1",-1,"Mon esprit reste centré sur le concret, rarement sur l'imaginaire."],
+      ["O","O2",1,"J'aime résoudre des problèmes complexes juste pour le défi."],
+      ["O","O2",-1,"Je décroche vite quand une conversation devient théorique."],
+      ["O","O2",-1,"Je préfère qu'on me donne la réponse plutôt que de chercher à comprendre."],
+      ["O","O3",1,"Je suis sensible à l'harmonie des couleurs dans un lieu ou une tenue."],
+      ["O","O3",-1,"La poésie me laisse de marbre."],
+      ["O","O3",-1,"Je ne comprends pas bien ce que les gens trouvent à certaines œuvres d'art."],
+      ["O","O4",1,"Les expériences nouvelles me donnent de l'énergie."],
+      ["O","O4",-1,"Je suis mal à l'aise quand on bouscule mes repères."],
+      ["O","O4",-1,"Je préfère une valeur sûre à une découverte incertaine."],
+      ["C","C1",1,"Je range mes affaires dès que j'ai fini de m'en servir."],
+      ["C","C1",-1,"Je laisse souvent traîner mes affaires."],
+      ["C","C1",-1,"Mes papiers et mes fichiers ne sont pas vraiment classés."],
+      ["C","C2",1,"Je termine ma tâche avant de m'accorder une pause."],
+      ["C","C2",-1,"Je commence beaucoup de projets que je ne finis pas."],
+      ["C","C2",-1,"Je me laisse facilement distraire de ce que je dois faire."],
+      ["C","C3",1,"Je fais ce que j'ai dit que je ferais, même quand ça me coûte."],
+      ["C","C3",-1,"Il m'arrive de rendre un travail en retard."],
+      ["C","C3",-1,"Je cherche des excuses quand je n'ai pas tenu un engagement."],
+      ["C","C4",1,"J'évite de prendre une décision importante sous le coup de l'émotion."],
+      ["C","C4",-1,"Je me lance souvent sans réfléchir."],
+      ["C","C4",-1,"Je prends des risques que d'autres jugeraient imprudents."],
+      ["E","E1",1,"Je me fais facilement de nouveaux amis."],
+      ["E","E1",-1,"Je préfère passer mes soirées au calme plutôt qu'avec beaucoup de monde."],
+      ["E","E1",-1,"Les grandes réunions de famille ou d'amis me fatiguent vite."],
+      ["E","E2",1,"Je sais me faire entendre quand c'est nécessaire."],
+      ["E","E2",-1,"Je suis mal à l'aise quand tous les regards sont tournés vers moi."],
+      ["E","E2",-1,"J'attends souvent que quelqu'un d'autre prenne l'initiative."],
+      ["E","E3",1,"Je me lève généralement plein·e d'entrain."],
+      ["E","E3",-1,"J'ai besoin de longues pauses pour récupérer dans la journée."],
+      ["E","E3",-1,"Je préfère les activités calmes aux activités intenses."],
+      ["E","E4",1,"Je m'émerveille facilement."],
+      ["E","E4",-1,"Je montre rarement ma joie."],
+      ["E","E4",-1,"Les bonnes nouvelles me font plaisir sans vraiment m'exalter."],
+      ["A","A1",1,"Je remarque vite quand quelqu'un ne va pas bien."],
+      ["A","A1",-1,"J'ai peu de patience avec les personnes en difficulté."],
+      ["A","A1",-1,"Je pense d'abord à mes intérêts avant ceux des autres."],
+      ["A","A2",1,"Je prête volontiers mes affaires."],
+      ["A","A2",-1,"Je pense que la plupart des gens profiteraient de moi s'ils le pouvaient."],
+      ["A","A2",-1,"Je vérifie souvent ce qu'on me dit avant d'y croire."],
+      ["A","A3",1,"Je laisse les autres finir leurs phrases, même quand je ne suis pas d'accord."],
+      ["A","A3",-1,"Je cède rarement dans une discussion."],
+      ["A","A3",-1,"Je garde rancune longtemps."],
+      ["A","A4",1,"Je ne me considère pas comme quelqu'un de spécial."],
+      ["A","A4",-1,"J'aime être au centre de l'attention pour ce que j'ai accompli."],
+      ["A","A4",-1,"Je pense mériter plus de reconnaissance que je n'en reçois."],
+      ["N","N1",1,"Je me sens souvent tendu·e sans raison claire."],
+      ["N","N1",-1,"Je dors bien, même la veille d'un jour important."],
+      ["N","N1",-1,"J'imagine rarement des scénarios catastrophes."],
+      ["N","N2",1,"Je réagis parfois trop fort à de petites contrariétés."],
+      ["N","N2",-1,"Je suis quelqu'un de patient."],
+      ["N","N2",-1,"Les petits désagréments du quotidien me laissent indifférent·e."],
+      ["N","N3",1,"Il m'arrive de voir la vie en gris pendant plusieurs jours."],
+      ["N","N3",-1,"J'aborde l'avenir avec confiance."],
+      ["N","N3",-1,"Je me sens bien avec la personne que je suis."],
+      ["N","N4",1,"Un imprévu peut gâcher toute ma journée."],
+      ["N","N4",-1,"Je garde la tête froide quand les choses tournent mal."],
+      ["N","N4",-1,"Je me remets vite d'un coup dur."]
     ],
 
-    /* ---------- Type à 4 lettres : 16 questions à deux choix ----------
+    /* ---------- Type à 4 lettres : 24 questions à deux choix (6 par axe) ----------
        axis : EI, SN, TF, JP ; a = première lettre de l'axe, b = seconde. */
     typeQuestions: [
       { axis: "EI", q: "Après une semaine chargée, vous rechargez vos batteries…", a: "en voyant du monde", b: "au calme, de votre côté" },
@@ -614,7 +686,16 @@ const CONTENT = {
       { axis: "EI", q: "Un appel imprévu d'un proche…", a: "avec plaisir, on se parle tout de suite", b: "vous préférez un message, à lire quand vous voulez" },
       { axis: "SN", q: "Devant un film, vous remarquez surtout…", a: "les décors, les détails, la cohérence", b: "les symboles et ce que l'histoire veut dire" },
       { axis: "TF", q: "Dans un désaccord, le plus important est…", a: "d'avoir raison sur le fond", b: "de préserver la relation" },
-      { axis: "JP", q: "Un plan qui change à la dernière minute…", a: "ça vous agace", b: "ça vous amuse plutôt" }
+      { axis: "JP", q: "Un plan qui change à la dernière minute…", a: "ça vous agace", b: "ça vous amuse plutôt" },
+      /* --- Réserve adaptative : posée seulement si un axe reste indécis --- */
+      { axis: "EI", q: "Votre week-end idéal…", a: "des sorties et des retrouvailles", b: "du temps pour vous : un livre, une balade" },
+      { axis: "SN", q: "Quand on vous présente un projet, vous voulez d'abord…", a: "savoir concrètement comment il va se dérouler", b: "comprendre la vision d'ensemble" },
+      { axis: "TF", q: "Pour choisir entre deux offres d'emploi…", a: "vous comparez salaire, trajet et perspectives", b: "l'ambiance et le sens du travail priment" },
+      { axis: "JP", q: "Votre espace de travail ressemble plutôt à…", a: "un lieu rangé où chaque chose a sa place", b: "un désordre où vous seul·e vous retrouvez" },
+      { axis: "EI", q: "Dans un nouveau groupe…", a: "vous allez vers les autres", b: "vous attendez qu'on vienne vers vous" },
+      { axis: "SN", q: "On vous décrit plutôt comme…", a: "réaliste, les pieds sur terre", b: "imaginatif·ve, la tête dans les idées" },
+      { axis: "TF", q: "Quand quelqu'un vous confie un problème…", a: "vous cherchez une solution", b: "vous écoutez d'abord ce qu'il ressent" },
+      { axis: "JP", q: "Au moment de décider…", a: "vous tranchez vite pour passer à autre chose", b: "vous gardez les options ouvertes le plus longtemps possible" }
     ],
     axes: {
       EI: { E: "Extraversion : vous rechargez votre énergie au contact des autres.", I: "Introversion : vous rechargez votre énergie au calme." },
@@ -831,26 +912,112 @@ function gemSVG(cls) {
 /* ---------- état ---------- */
 let S;
 function freshState() {
-  // Ordre des affirmations : on alterne les traits et les facettes pour éviter les blocs.
-  const byTrait = Object.fromEntries(TRAITS.map(t => [t, []]));
-  C.big5Items.forEach((it, idx) => byTrait[it[0]].push(idx));
-  const order = [];
-  for (let r = 0; r < 20; r++) for (const t of TRAITS) {
-    const list = byTrait[t]; // 4 facettes × 5 items, rangés par facette
-    const facet = r % 4, k = Math.floor(r / 4);
-    order.push(list[facet * 5 + k]);
-  }
   return {
     started: false,
     logic: C.logic.map(it => ({ order: shuffle(it.options.map((_, i) => i)), choice: null, time: null, correct: false, timedOut: false })),
-    big5Order: order,
-    big5: new Array(C.big5Items.length).fill(null),
+    big5Seq: [],                                   // affirmations posées, dans l'ordre
+    big5: new Array(C.big5Items.length).fill(null), // réponses (1 à 5) par affirmation
+    typeSeq: [],
     type: new Array(C.typeQuestions.length).fill(null),
     results: null
   };
 }
 
-/* Plan du parcours : une liste d'étapes parcourues dans l'ordre. */
+/* =====================================================================
+   MOTEUR ADAPTATIF
+   Personnalité : on commence par 2 affirmations par facette (une directe,
+   une inversée), puis on en ajoute là où le score est le moins sûr.
+   La « marge » d'une facette vient de la dispersion de vos réponses
+   (écart-type a posteriori, avec un a priori léger), divisée par la
+   racine du nombre de réponses. Une facette s'arrête quand sa marge est
+   assez petite ; le questionnaire s'arrête quand toutes le sont, ou à 100.
+   ===================================================================== */
+const B5_CAP = 100, B5_MIN_PER_FACET = 3, B5_MAX_PER_FACET = 8, B5_SE_TARGET = 0.36;
+const B5_PRIOR_VAR = 0.6, B5_PRIOR_W = 2;
+const FACET_KEYS = Object.keys(C.facets);
+const FACET_ITEMS = Object.fromEntries(FACET_KEYS.map(f => [f, []]));
+C.big5Items.forEach((it, idx) => FACET_ITEMS[it[1]].push(idx));
+const B5_CORE = [];
+for (const dir of [1, -1]) for (let j = 1; j <= 4; j++) for (const t of TRAITS)
+  B5_CORE.push(FACET_ITEMS[t + j].find(i => C.big5Items[i][2] === dir));
+const keyedScore = idx => { const v = S.big5[idx]; return v == null ? null : (C.big5Items[idx][2] === 1 ? v : 6 - v); };
+
+function facetStats(f) {
+  const asked = S.big5Seq.filter(i => C.big5Items[i][1] === f);
+  const vals = asked.map(keyedScore).filter(v => v != null);
+  const n = vals.length;
+  if (!n) return { n: 0, asked: asked.length, mean: 3, se: 1 };
+  const mean = vals.reduce((a, b) => a + b, 0) / n;
+  const ss = vals.reduce((a, v) => a + (v - mean) ** 2, 0);
+  const variance = (B5_PRIOR_W * B5_PRIOR_VAR + ss) / (B5_PRIOR_W + n - 1);
+  return { n, asked: asked.length, mean, se: Math.sqrt(variance / n) };
+}
+function nextBig5() {
+  const asked = new Set(S.big5Seq);
+  for (const idx of B5_CORE) if (!asked.has(idx)) return idx;
+  if (S.big5Seq.length >= B5_CAP) return null;
+  const last = S.big5Seq.length ? C.big5Items[S.big5Seq[S.big5Seq.length - 1]][0] : null;
+  let best = null;
+  for (const f of FACET_KEYS) {
+    const st = facetStats(f);
+    if (st.asked >= B5_MAX_PER_FACET) continue;
+    if (st.asked >= B5_MIN_PER_FACET && st.se < B5_SE_TARGET) continue;
+    let prio = st.asked < B5_MIN_PER_FACET ? 10 : st.se;
+    if (C.facets[f].t === last) prio -= 0.04;          // évite deux fois le même trait d'affilée
+    if (!best || prio > best.prio) best = { f, prio };
+  }
+  if (!best) return null;
+  // Dans la facette, on équilibre affirmations directes et inversées.
+  const askedF = S.big5Seq.filter(i => C.big5Items[i][1] === best.f);
+  const pos = askedF.filter(i => C.big5Items[i][2] === 1).length;
+  const want = pos > askedF.length - pos ? -1 : 1;
+  const rest = FACET_ITEMS[best.f].filter(i => !asked.has(i));
+  return rest.find(i => C.big5Items[i][2] === want) ?? rest[0];
+}
+function big5Remaining() {
+  let r = 0;
+  for (const f of FACET_KEYS) {
+    const st = facetStats(f);
+    const target = st.asked < B5_MIN_PER_FACET ? B5_MIN_PER_FACET : st.se >= B5_SE_TARGET ? st.asked + 1.5 : st.asked;
+    r += Math.max(0, Math.min(B5_MAX_PER_FACET, target) - st.asked);
+  }
+  return Math.max(0, Math.min(Math.round(r), B5_CAP - S.big5Seq.length));
+}
+
+/* Type à 4 lettres : 3 questions par axe, puis d'autres seulement si l'écart reste < 2. */
+const TYPE_AXES = ["EI", "SN", "TF", "JP"];
+const TYPE_CAP = C.typeQuestions.length;
+const TYPE_BY_AXIS = Object.fromEntries(TYPE_AXES.map(ax => [ax, []]));
+C.typeQuestions.forEach((q, i) => TYPE_BY_AXIS[q.axis].push(i));
+function typeCounts() {
+  const c = Object.fromEntries(TYPE_AXES.map(ax => [ax, { a: 0, b: 0, asked: 0 }]));
+  S.typeSeq.forEach(i => { const ax = C.typeQuestions[i].axis; c[ax].asked++; if (S.type[i] === "a") c[ax].a++; else if (S.type[i] === "b") c[ax].b++; });
+  return c;
+}
+function nextType() {
+  const asked = new Set(S.typeSeq);
+  for (let r = 0; r < 3; r++) for (const ax of TYPE_AXES) { const i = TYPE_BY_AXIS[ax][r]; if (!asked.has(i)) return i; }
+  const c = typeCounts();
+  let best = null;
+  for (const ax of TYPE_AXES) {
+    const rest = TYPE_BY_AXIS[ax].filter(i => !asked.has(i));
+    const m = Math.abs(c[ax].a - c[ax].b);
+    if (!rest.length || m >= 2) continue;
+    if (!best || m < best.m || (m === best.m && c[ax].asked < best.asked)) best = { m, asked: c[ax].asked, i: rest[0] };
+  }
+  return best ? best.i : null;
+}
+function typeRemaining() {
+  const asked = new Set(S.typeSeq);
+  let core = 0;
+  for (let r = 0; r < 3; r++) for (const ax of TYPE_AXES) if (!asked.has(TYPE_BY_AXIS[ax][r])) core++;
+  if (core) return core + 2;
+  const c = typeCounts();
+  return TYPE_AXES.reduce((n, ax) => n + (Math.abs(c[ax].a - c[ax].b) < 2 && c[ax].asked < 6 ? 1 : 0), 0);
+}
+
+/* Plan du parcours : une liste d'étapes. Les sections adaptatives ont un nombre
+   maximal d'étapes ; quand le moteur a fini, on saute à la section suivante. */
 function buildPlan() {
   const plan = [{ k: "home" }];
   C.logic.forEach((_, i) => {
@@ -859,16 +1026,16 @@ function buildPlan() {
   });
   plan.push({ k: "pause", msg: T.pauseAfterLogic, fact: 1, big: true });
   let f = 2;
-  S.big5Order.forEach((_, i) => {
+  for (let i = 0; i < B5_CAP; i++) {
     plan.push({ k: "big5", i });
-    const done = i + 1;
-    if (done % BIG5_PAUSE_EVERY === 0 && done < S.big5Order.length) plan.push({ k: "pause", msg: T.pauseBig5(done, S.big5Order.length), fact: f++ % C.facts.length });
-  });
-  plan.push({ k: "pause", msg: T.pauseBeforeType, fact: 7 });
-  C.typeQuestions.forEach((_, i) => plan.push({ k: "type", i }));
+    if ((i + 1) % BIG5_PAUSE_EVERY === 0 && i + 1 < B5_CAP) plan.push({ k: "pause", b5: true, fact: f++ % C.facts.length });
+  }
+  plan.push({ k: "pause", id: "beforeType", msg: T.pauseBeforeType, fact: 7 });
+  for (let i = 0; i < TYPE_CAP; i++) plan.push({ k: "type", i });
   plan.push({ k: "computing" }, { k: "report" });
   return plan;
 }
+const stepIndex = pred => PLAN.findIndex(pred);
 let PLAN = [];
 let step = 0;
 let timerId = null;
@@ -889,9 +1056,12 @@ function setProgress(sectionIdx, i, n) {
   for (let s = 0; s < 3; s++) fills[s] = s < sectionIdx ? 100 : s > sectionIdx ? 0 : Math.round((i - 1) / n * 100);
   if (sectionIdx === 3) fills.fill(100);
   fills.forEach((v, s) => { document.getElementById("seg" + s).style.width = v + "%"; });
-  const answered = (sectionIdx >= 1 ? 30 : 0) + (sectionIdx >= 2 ? 100 : 0) + (sectionIdx < 3 ? i - 1 : 16);
+  const W = [0.4, 0.45, 0.15];
+  let pct = 0;
+  for (let k = 0; k < 3; k++) pct += k < sectionIdx ? W[k] : k === sectionIdx ? W[k] * (i - 1) / n : 0;
+  if (sectionIdx === 3) pct = 1;
   document.getElementById("progText").textContent = sectionIdx < 3 ? T.sections[sectionIdx] : T.sections.join(" · ");
-  document.getElementById("progPct").textContent = Math.round(answered / 146 * 100) + " %";
+  document.getElementById("progPct").textContent = Math.round(pct * 100) + " %";
 }
 
 /* ---------- rendu ---------- */
@@ -1014,12 +1184,14 @@ function timeoutLogic(i) {
 /* Pause */
 function renderPause(st) {
   const prev = PLAN[step - 1];
-  if (prev.k === "logic") setProgress(prev.i === 29 ? 1 : 0, prev.i === 29 ? 1 : prev.i + 2, prev.i === 29 ? 100 : 30);
-  else if (prev.k === "big5") setProgress(prev.i === 99 ? 2 : 1, prev.i === 99 ? 1 : prev.i + 2, prev.i === 99 ? 16 : 100);
+  if (st.b5 && nextBig5() == null) { go(stepIndex(s => s.id === "beforeType")); return; }
+  const msg = st.b5 ? T.pauseBig5(S.big5Seq.length, big5Remaining()) : st.msg;
+  if (prev.k === "logic") setProgress(prev.i === 29 ? 1 : 0, prev.i === 29 ? 1 : prev.i + 2, prev.i === 29 ? 60 : 30);
+  else if (prev.k === "big5") setProgress(st.id ? 2 : 1, st.id ? 1 : S.big5Seq.length + 1, st.id ? 12 : S.big5Seq.length + big5Remaining());
   $app.append(h("section", { class: "wrap pause" },
     h("div", { html: gemSVG("breath") }),
     h("h1", null, T.pauseTitle),
-    h("p", { class: "lede" }, st.msg),
+    h("p", { class: "lede" }, msg),
     h("div", { class: "fact" }, h("h2", null, T.didYouKnow), h("p", null, C.facts[st.fact % C.facts.length])),
     h("button", { class: "btn btn-primary", type: "button", onclick: next }, T.cont)
   ));
@@ -1028,10 +1200,16 @@ function renderPause(st) {
 
 /* Big Five */
 function renderBig5(st) {
-  const idx = S.big5Order[st.i], item = C.big5Items[idx];
-  setProgress(1, st.i + 1, S.big5Order.length);
+  if (st.i >= S.big5Seq.length) {
+    const nx = nextBig5();
+    if (nx == null) { go(stepIndex(s => s.id === "beforeType")); return; }
+    S.big5Seq.push(nx);
+  }
+  const idx = S.big5Seq[st.i], item = C.big5Items[idx];
+  const total = Math.max(st.i + 1, S.big5Seq.length + big5Remaining());
+  setProgress(1, st.i + 1, total);
   const card = h("div", { class: "qcard" });
-  card.append(h("div", { class: "qmeta" }, h("span", null, T.sections[1]), h("span", { class: "num" }, `${st.i + 1} / ${S.big5Order.length}`)));
+  card.append(h("div", { class: "qmeta" }, h("span", null, T.sections[1]), h("span", { class: "num" }, T.qOfMax(st.i + 1, total))));
   if (st.i === 0) card.append(h("p", { class: "small muted" }, T.big5Intro));
   card.append(h("p", { class: "qtext", id: "qtext" }, item[3]));
   const group = h("div", { class: "likert", role: "radiogroup", "aria-labelledby": "qtext" });
@@ -1062,19 +1240,25 @@ function findPrev(kind) {
 
 /* Type à 4 lettres */
 function renderType(st) {
-  const q = C.typeQuestions[st.i];
-  setProgress(2, st.i + 1, C.typeQuestions.length);
+  if (st.i >= S.typeSeq.length) {
+    const nx = nextType();
+    if (nx == null) { go(stepIndex(s => s.k === "computing")); return; }
+    S.typeSeq.push(nx);
+  }
+  const qi = S.typeSeq[st.i], q = C.typeQuestions[qi];
+  const total = Math.max(st.i + 1, S.typeSeq.length + typeRemaining());
+  setProgress(2, st.i + 1, total);
   const card = h("div", { class: "qcard" });
-  card.append(h("div", { class: "qmeta" }, h("span", null, T.sections[2]), h("span", { class: "num" }, `${st.i + 1} / ${C.typeQuestions.length}`)));
+  card.append(h("div", { class: "qmeta" }, h("span", null, T.sections[2]), h("span", { class: "num" }, T.qOfMax(st.i + 1, total))));
   if (st.i === 0) card.append(h("p", { class: "small muted" }, T.typeIntro));
   card.append(h("p", { class: "qtext", id: "qtext" }, q.q));
   const group = h("div", { class: "options", role: "radiogroup", "aria-labelledby": "qtext" });
   [["a", q.a], ["b", q.b]].forEach(([k, label], n) => {
-    const b = h("button", { class: "opt", type: "button", role: "radio", "aria-checked": String(S.type[st.i] === k) },
+    const b = h("button", { class: "opt", type: "button", role: "radio", "aria-checked": String(S.type[qi] === k) },
       h("span", { class: "key", "aria-hidden": "true" }, String(n + 1)), h("span", null, label));
     b.addEventListener("click", () => {
       if (tooSoon()) return;
-      S.type[st.i] = k;
+      S.type[qi] = k;
       group.querySelectorAll(".opt").forEach(x => x.setAttribute("aria-checked", String(x === b)));
       setTimeout(next, 160);
     });
@@ -1108,23 +1292,43 @@ function computeResults() {
   const byType = {};
   C.logic.forEach((it, i) => { byType[it.type] = byType[it.type] || [0, 0]; byType[it.type][1]++; if (S.logic[i].correct) byType[it.type][0]++; });
 
-  // Big Five : moyenne des items (items inversés : 6 - réponse), puis 0-100.
+  // Big Five : moyenne des réponses (items inversés : 6 - réponse), ramenée sur 0-100.
   const facetVals = {}, traitVals = Object.fromEntries(TRAITS.map(t => [t, []]));
-  C.big5Items.forEach(([t, f, dir], i) => {
-    const v = S.big5[i]; if (v == null) return;
-    const s = dir === 1 ? v : 6 - v;
-    (facetVals[f] = facetVals[f] || []).push(s); traitVals[t].push(s);
+  S.big5Seq.forEach(i => {
+    const sc = keyedScore(i); if (sc == null) return;
+    const [t, f] = C.big5Items[i];
+    (facetVals[f] = facetVals[f] || []).push(sc); traitVals[t].push(sc);
   });
   const pomp = arr => arr.length ? Math.round((arr.reduce((a, b) => a + b, 0) / arr.length - 1) / 4 * 100) : 50;
   const traits = Object.fromEntries(TRAITS.map(t => [t, pomp(traitVals[t])]));
-  const facets = Object.fromEntries(Object.keys(C.facets).map(f => [f, pomp(facetVals[f] || [])]));
+  const facets = Object.fromEntries(FACET_KEYS.map(f => [f, pomp(facetVals[f] || [])]));
+  // Marges (≈ intervalle à 95 %, en points sur 100) et niveau de précision.
+  const fStats = Object.fromEntries(FACET_KEYS.map(f => [f, facetStats(f)]));
+  const facetMargin = Object.fromEntries(FACET_KEYS.map(f => [f, Math.round(1.96 * fStats[f].se * 25)]));
+  const traitMargin = Object.fromEntries(TRAITS.map(t => {
+    const fs = FACET_KEYS.filter(f => C.facets[f].t === t);
+    const se = Math.sqrt(fs.reduce((a, f) => a + fStats[f].se ** 2, 0)) / fs.length;
+    return [t, Math.round(1.96 * se * 25)];
+  }));
+  const facetPrecision = Object.fromEntries(FACET_KEYS.map(f => [f, facetMargin[f] <= 15 ? 0 : facetMargin[f] <= 22 ? 1 : 2]));
+  const traitPrecision = Object.fromEntries(TRAITS.map(t => [t, traitMargin[t] <= 8 ? 0 : traitMargin[t] <= 12 ? 1 : 2]));
+  // Style de réponse : la banque est équilibrée (autant d'items directs qu'inversés).
+  const rawAns = S.big5Seq.map(i => S.big5[i]).filter(v => v != null);
+  const rawMean = rawAns.reduce((a, b) => a + b, 0) / Math.max(1, rawAns.length);
+  const midShare = rawAns.filter(v => v === 3).length / Math.max(1, rawAns.length);
+  const warnings = [];
+  if (rawMean >= 3.6) warnings.push(T.warnAcq);
+  if (rawMean <= 2.4) warnings.push(T.warnDis);
+  if (midShare > 0.5) warnings.push(T.warnMid);
+  const probed = FACET_KEYS.filter(f => fStats[f].asked >= 6).sort((a, b) => fStats[b].asked - fStats[a].asked).slice(0, 4).map(f => C.facets[f].name.toLowerCase());
 
-  // Type : majorité sur 4 questions ; en cas d'égalité, le trait Big Five proche tranche.
-  const count = { EI: 0, SN: 0, TF: 0, JP: 0 };
-  C.typeQuestions.forEach((q, i) => { if (S.type[i] === "a") count[q.axis]++; });
+  // Type : majorité par axe ; égalité tranchée par le trait Big Five le plus proche.
+  const tc = typeCounts();
   const tie = { EI: traits.E >= 50 ? "E" : "I", SN: traits.O >= 50 ? "N" : "S", TF: traits.A >= 50 ? "F" : "T", JP: traits.C >= 50 ? "J" : "P" };
-  const letters = ["EI", "SN", "TF", "JP"].map(ax => count[ax] > 2 ? ax[0] : count[ax] < 2 ? ax[1] : tie[ax]);
-  return { raw, iq, p, avgTime, timeouts, answered: answered.length, byType, traits, facets, type: letters.join(""), letters, date: new Date() };
+  const letters = TYPE_AXES.map(ax => tc[ax].a > tc[ax].b ? ax[0] : tc[ax].a < tc[ax].b ? ax[1] : tie[ax]);
+  const clarity = TYPE_AXES.map(ax => { const m = Math.abs(tc[ax].a - tc[ax].b); return m >= 3 ? 2 : m === 2 ? 1 : 0; });
+  return { raw, iq, p, avgTime, timeouts, answered: answered.length, byType, traits, facets, facetMargin, traitMargin, facetPrecision, traitPrecision, warnings, probed,
+    big5N: S.big5Seq.length, typeN: S.typeSeq.length, type: letters.join(""), letters, clarity, date: new Date() };
 }
 const levelOf = v => v < 40 ? 0 : v <= 60 ? 1 : 2;
 const pctText = p => { const v = p * 100; return v < 1 ? "< 1" : v > 99 ? "> 99" : String(Math.round(v)); };
@@ -1247,24 +1451,30 @@ function renderReport() {
   // Big Five
   const radarWrap = h("div", { class: "radar-wrap", html: radarSVG(R.traits) });
   const table = h("details", { class: "table" }, h("summary", null, T.tableShow),
-    h("table", null, h("thead", null, h("tr", null, h("th", { scope: "col" }, T.tableTrait), h("th", { scope: "col", class: "n" }, T.tableScore), h("th", { scope: "col" }, T.tableLevel))),
-      h("tbody", null, TRAITS.map(t => h("tr", null, h("th", { scope: "row" }, C.traits[t].name), h("td", { class: "n" }, R.traits[t]), h("td", null, T.levels[levelOf(R.traits[t])]))))));
+    h("table", null, h("thead", null, h("tr", null, h("th", { scope: "col" }, T.tableTrait), h("th", { scope: "col", class: "n" }, T.tableScore), h("th", { scope: "col" }, T.tableLevel), h("th", { scope: "col", class: "n" }, "±"))),
+      h("tbody", null, TRAITS.map(t => h("tr", null, h("th", { scope: "row" }, C.traits[t].name), h("td", { class: "n" }, R.traits[t]), h("td", null, T.levels[levelOf(R.traits[t])]), h("td", { class: "n" }, R.traitMargin[t]))))));
   const sec = h("section", { class: "r-section", "aria-labelledby": "s-big5" },
     h("h2", { id: "s-big5" }, T.secBig5),
     h("div", { class: "grid2" },
       h("figure", { style: "margin:0" }, radarWrap, h("figcaption", { class: "xs muted", style: "text-align:center;margin-top:8px" }, T.radarMid)),
-      h("div", null, h("p", { class: "small" }, T.big5Scale), table)));
+      h("div", null,
+        h("p", { class: "small" }, T.big5Scale),
+        R.warnings.map(w => h("p", { class: "notice" }, w)),
+        h("h3", { class: "small", style: "font-family:var(--font-body);margin-top:16px" }, T.adaptTitle),
+        h("p", { class: "small" }, T.adaptBig5(R.big5N, C.big5Items.length, R.probed.join(", "))),
+        h("p", { class: "small muted" }, T.marginNote),
+        table)));
   TRAITS.forEach(t => {
     const v = R.traits[t], tr = C.traits[t];
     const facets = Object.entries(C.facets).filter(([, f]) => f.t === t).map(([k, f]) => {
       const fv = R.facets[k];
       return h("div", { class: "facet" },
-        h("h4", null, h("span", null, f.name), h("span", { class: "num" }, `${fv} / 100`)),
+        h("h4", null, h("span", null, f.name), h("span", { class: "num" }, `${fv} / 100 `, h("span", { class: "muted", style: "font-weight:400" }, `± ${R.facetMargin[k]}`))),
         h("div", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(2, fv)}%` })),
         h("p", null, [f.low, f.mid, f.high][levelOf(fv)]));
     });
     sec.append(h("div", { class: "trait" },
-      h("div", { class: "trait-head" }, h("h3", null, tr.name), h("span", null, h("span", { class: "score-chip num" }, `${v} / 100`), " ", h("span", { class: "level" }, T.levels[levelOf(v)]))),
+      h("div", { class: "trait-head" }, h("h3", null, tr.name), h("span", null, h("span", { class: "score-chip num" }, `${v} / 100`), " ", h("span", { class: "level" }, `${T.levels[levelOf(v)]} · ${T.margin(R.traitMargin[t])} · ${T.precision[R.traitPrecision[t]]}`))),
       h("div", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(2, v)}%` })),
       h("p", { class: "small muted" }, tr.def),
       h("p", null, [tr.low, tr.mid, tr.high][levelOf(v)]),
@@ -1280,7 +1490,8 @@ function renderReport() {
       h("div", null,
         h("div", { class: "type-letters", "aria-label": R.type.split("").join(" ") }, R.type),
         h("p", { class: "lede", style: "font-size:var(--fs-lg);font-weight:600;margin-top:8px" }, prof.nick),
-        h("div", { class: "axes" }, R.letters.map((l, k) => h("div", null, h("b", null, l), h("span", null, C.axes[["EI", "SN", "TF", "JP"][k]][l]))))),
+        h("div", { class: "axes" }, R.letters.map((l, k) => h("div", null, h("b", null, l), h("span", null, C.axes[TYPE_AXES[k]][l], " ", h("span", { class: "muted" }, `(${T.clarity[R.clarity[k]]})`))))),
+        h("p", { class: "small muted" }, T.adaptType(R.typeN, TYPE_CAP))),
       h("div", null,
         h("p", null, prof.desc),
         h("p", null, h("b", null, T.strengths + " : "), prof.strengths),
@@ -1399,12 +1610,12 @@ function paintReport(ctx, draw) {
   y += 80;
   if (draw) drawRadar(ctx, R.traits, W / 2, y + 260, 230, P, true);
   y += 580;
-  txt(T.big5Scale + " " + T.radarMid, `400 24px ${FONT_B}`, P.ink2, 34);
+  txt([T.big5Scale, T.adaptBig5(R.big5N, C.big5Items.length, R.probed.join(", ")), ...R.warnings, T.radarMid].join(" "), `400 24px ${FONT_B}`, P.ink2, 34);
   y += 16;
   TRAITS.forEach(t => {
     const v = R.traits[t], tr = C.traits[t];
     y += 44;
-    if (draw) { ctx.font = `700 34px ${FONT_D}`; ctx.fillStyle = P.ink; ctx.fillText(tr.name, M, y); ctx.textAlign = "right"; ctx.fillText(`${v} / 100 · ${T.levels[levelOf(v)]}`, W - M, y); ctx.textAlign = "left"; }
+    if (draw) { ctx.font = `700 34px ${FONT_D}`; ctx.fillStyle = P.ink; ctx.fillText(tr.name, M, y); ctx.textAlign = "right"; ctx.fillText(`${v} / 100 ± ${R.traitMargin[t]} · ${T.levels[levelOf(v)]}`, W - M, y); ctx.textAlign = "left"; }
     y += 20;
     if (draw) { ctx.fillStyle = P.s2; roundRect(ctx, M, y, CW, 12, 6); ctx.fillStyle = P.primary; roundRect(ctx, M, y, Math.max(12, CW * v / 100), 12, 6); }
     y += 50;
@@ -1431,7 +1642,7 @@ function paintReport(ctx, draw) {
   txt(prof.desc, `400 26px ${FONT_B}`, P.ink, 38);
   txt(`${T.strengths} : ${prof.strengths}`, `400 26px ${FONT_B}`, P.ink, 38);
   txt(`${T.watch} : ${prof.watch}`, `400 26px ${FONT_B}`, P.ink, 38);
-  txt(T.typeNote, `400 24px ${FONT_B}`, P.ink2, 34);
+  txt(R.letters.map((l, k) => `${l} : ${T.clarity[R.clarity[k]]}`).join(" · ") + ". " + T.adaptType(R.typeN, TYPE_CAP) + " " + T.typeNote, `400 24px ${FONT_B}`, P.ink2, 34);
   y += 20; rule();
   // Comparaisons
   txt(T.secCompare, `700 46px ${FONT_D}`, P.ink, 60);
@@ -1539,8 +1750,14 @@ PLAN = buildPlan();
    Utile pour relire le rapport sans refaire tout le test. */
 if (location.hash === "#demo") {
   S.logic.forEach((a, i) => { a.correct = Math.random() < 0.62; a.time = 12 + Math.random() * 25; a.timedOut = !a.correct && Math.random() < 0.15; });
-  S.big5 = S.big5.map(() => 1 + Math.floor(Math.random() * 5));
-  S.type = S.type.map(() => (Math.random() < .5 ? "a" : "b"));
+  const level = Object.fromEntries(FACET_KEYS.map(f => [f, 1.5 + Math.random() * 3]));
+  for (let nx; (nx = nextBig5()) != null;) {
+    const [, f, dir] = C.big5Items[nx];
+    const sc = clamp(Math.round(level[f] + (Math.random() - .5) * 2.2), 1, 5);
+    S.big5Seq.push(nx); S.big5[nx] = dir === 1 ? sc : 6 - sc;
+  }
+  const lean = Object.fromEntries(TYPE_AXES.map(ax => [ax, Math.random()]));
+  for (let nx; (nx = nextType()) != null;) { S.typeSeq.push(nx); S.type[nx] = Math.random() < lean[C.typeQuestions[nx].axis] ? "a" : "b"; }
   S.results = computeResults();
   step = PLAN.length - 1; render();
 } else go(0);
