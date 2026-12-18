@@ -1147,6 +1147,124 @@ function checkOverdueReminders() {
   }
 }
 
+// ===== DÉTECTION D'ARRIVÉE SUR SITE (géolocalisation) =====
+// Demandé par Axel : être notifié et pouvoir démarrer la ronde dès qu'il
+// arrive près d'un site connu. Même limite que checkOverdueReminders()
+// ci-dessus : fonctionne tant que l'appli est ouverte ou vient d'être
+// utilisée (le navigateur suspend la géolocalisation en arrière-plan,
+// surtout sur iPhone) — pas une vraie détection en tâche de fond.
+const ARRIVAL_RADIUS_M = 150;
+// Une fois notifié pour un site, on ne renotifie pas tant qu'on reste dans
+// les parages (éviterait un rappel toutes les 2 minutes pendant toute la
+// ronde) — mais on redevient notifiable après ce délai, au cas où on revient
+// un autre jour.
+const ARRIVAL_COOLDOWN_MS = 4 * 60 * 60 * 1000;
+const ARRIVAL_CHECK_INTERVAL_MS = 2 * 60 * 1000;
+
+function haversineMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+function loadArrivalNotified() {
+  try {
+    return JSON.parse(localStorage.getItem('arrival_notified_v6') || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function saveArrivalNotified(map) {
+  try {
+    localStorage.setItem('arrival_notified_v6', JSON.stringify(map));
+  } catch {
+    // Pas grave : au pire une notification déjà vue se redéclenche une fois.
+  }
+}
+
+// Sélectionne le site dans l'onglet Ronde exactement comme si le technicien
+// l'avait choisi dans les suggestions (voir pickRondeSubstation ci-dessous
+// dans ce fichier) — pas juste remplir le champ texte, pour que notes
+// d'accès/alertes de site/centrage carte suivent aussi.
+function startRondeOnSite(substation) {
+  ui.switchTab('ronde');
+  pickRondeSubstation(substation);
+}
+
+function notifySiteArrival(substation) {
+  ui.showToast(`Tu es sur ${substation.name} — touche pour démarrer la ronde`, { sticky: true });
+  try {
+    const notif = new Notification('Ronde V6', {
+      body: `Tu es sur ${substation.name} — toucher pour démarrer la ronde.`,
+      tag: `arrival-${substation.id}`,
+    });
+    notif.onclick = () => {
+      window.focus();
+      startRondeOnSite(substation);
+    };
+  } catch {
+    // Notification peut échouer silencieusement sur certains navigateurs
+    // (ex. non supportée) — le toast ci-dessus suffit alors à prévenir.
+  }
+}
+
+function checkSiteArrival() {
+  if (localStorage.getItem('geofence_enabled_v6') !== '1') return;
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  if (!navigator.geolocation) return;
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const { latitude, longitude } = pos.coords;
+      const notified = loadArrivalNotified();
+      const now = Date.now();
+      Object.keys(notified).forEach((id) => {
+        if (now - notified[id] > ARRIVAL_COOLDOWN_MS) delete notified[id];
+      });
+
+      let nearest = null;
+      let nearestDist = Infinity;
+      state.substations.forEach((s) => {
+        if (s.lat == null || s.lon == null) return;
+        const d = haversineMeters(latitude, longitude, s.lat, s.lon);
+        if (d < nearestDist) {
+          nearestDist = d;
+          nearest = s;
+        }
+      });
+
+      if (nearest && nearestDist <= ARRIVAL_RADIUS_M && !notified[nearest.id]) {
+        notified[nearest.id] = now;
+        notifySiteArrival(nearest);
+      }
+      saveArrivalNotified(notified);
+    },
+    () => {}, // échec silencieux (hors-ligne, position indisponible/refusée, timeout) : on retentera au prochain intervalle
+    { maximumAge: 60000, timeout: 20000 }
+  );
+}
+
+// Suspendu quand l'onglet n'est pas visible (économie de batterie/data) et
+// relancé au retour — voir le visibilitychange plus bas.
+let geofenceIntervalId = null;
+function startGeofenceWatch() {
+  if (geofenceIntervalId || localStorage.getItem('geofence_enabled_v6') !== '1') return;
+  checkSiteArrival();
+  geofenceIntervalId = setInterval(checkSiteArrival, ARRIVAL_CHECK_INTERVAL_MS);
+}
+function stopGeofenceWatch() {
+  if (geofenceIntervalId) clearInterval(geofenceIntervalId);
+  geofenceIntervalId = null;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') startGeofenceWatch();
+  else stopGeofenceWatch();
+});
+
 // Date et heure "maintenant" sur la ronde : appelé au chargement de l'appli,
 // à chaque retour sur l'onglet Ronde, et après l'archivage d'une ronde —
 // sans ça, un technicien qui enchaîne plusieurs rondes dans la même session
@@ -1245,6 +1363,7 @@ async function loadAppData() {
   document.getElementById('rondeTech').value = `${state.user.prenom} ${state.user.nom}`.trim();
   document.getElementById('mesIntervenant').value = `${state.user.prenom} ${state.user.nom}`.trim();
   document.getElementById('siteThresholdDays').value = getSiteThreshold();
+  updateGeofenceBtnLabel();
   // "Aujourd'hui" est l'onglet affiché à l'ouverture (voir index.html) : son
   // agenda d'équipe a besoin du même coup d'envoi explicite que
   // refreshRondeDateTime() juste au-dessus, puisque goToTab() — qui s'en
@@ -1256,6 +1375,7 @@ async function loadAppData() {
   restoreFicheDraft();
 
   checkOverdueReminders();
+  startGeofenceWatch();
 
   // Leaflet est chargé à la demande (voir ensureLeaflet() dans enterApp()) :
   // à ce stade il n'est pas forcément encore prêt, initMap()/renderSiteMarkers()
@@ -3884,6 +4004,50 @@ document.getElementById('enableRemindersBtn').addEventListener('click', async ()
   localStorage.setItem('reminders_enabled_v6', '1');
   ui.showToast('Rappels activés (tant que l\'app est ouverte)');
   checkOverdueReminders();
+});
+
+function updateGeofenceBtnLabel() {
+  const btn = document.getElementById('enableGeofenceBtn');
+  const enabled = localStorage.getItem('geofence_enabled_v6') === '1';
+  btn.querySelector('svg').nextSibling.textContent = enabled ? ' Désactiver la détection d\'arrivée' : ' Activer la détection d\'arrivée';
+}
+
+document.getElementById('enableGeofenceBtn').addEventListener('click', async () => {
+  // Un deuxième clic désactive — contrairement aux rappels de retard
+  // (simple vérification ponctuelle), ceci interroge le GPS toutes les 2
+  // minutes tant que c'est actif : plus de confort à pouvoir l'arrêter.
+  if (localStorage.getItem('geofence_enabled_v6') === '1') {
+    localStorage.setItem('geofence_enabled_v6', '0');
+    stopGeofenceWatch();
+    updateGeofenceBtnLabel();
+    ui.showToast('Détection d\'arrivée désactivée');
+    return;
+  }
+  if (!('Notification' in window)) {
+    ui.showToast('Notifications non supportées sur cet appareil');
+    return;
+  }
+  if (!navigator.geolocation) {
+    ui.showToast('Localisation non supportée sur cet appareil');
+    return;
+  }
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') {
+    ui.showToast('Autorisation des notifications refusée');
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    () => {
+      localStorage.setItem('geofence_enabled_v6', '1');
+      updateGeofenceBtnLabel();
+      ui.showToast('Détection d\'arrivée activée (tant que l\'app est ouverte)');
+      startGeofenceWatch();
+    },
+    () => {
+      ui.showToast('Autorisation de localisation refusée');
+    },
+    { timeout: 20000 }
+  );
 });
 
 // ===== DIAGNOSTIC IA =====
